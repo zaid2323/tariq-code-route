@@ -1,0 +1,9 @@
+google-genai
+scikit-learn
+streamlit>=1.40
+python-dotenv
+pypdf
+pymupdf
+pandas
+pytest
+pytest-cov

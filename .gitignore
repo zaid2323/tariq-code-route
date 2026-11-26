@@ -1,0 +1,10 @@
+.venv/
+.venv-deps/
+.env
+.env.*
+!.env.example
+__pycache__/
+.pytest_cache/
+.coverage
+data/history.db*
+.ipynb_checkpoints/

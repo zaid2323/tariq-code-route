@@ -1,0 +1,45 @@
+﻿categorie,situation,code_attendu,code_obtenu,correct,ms
+Contravention de degré 1,J'ai grillé un feu rouge ce matin.,stop_feu_rouge,stop_feu_rouge,1,32.84
+Contravention de degré 2,Je roulais à 85 km/h sur une route limitée à 60.,vitesse_20_30,vitesse_20_30,1,13.88
+Contravention de degré 1,Radar : 100 km/h au lieu de 60 autorisés.,vitesse_30_50,vitesse_30_50,1,15.4
+Délit,J'ai été flashé à 130 km/h alors que la limite était de 60.,exces_vitesse_50,exces_vitesse_50,1,4.98
+Contravention de degré 2,Je téléphonais avec mon portable à la main en conduisant.,telephone,telephone,1,6.42
+Contravention de degré 2,Je conduisais sans ceinture de sécurité.,ceinture,ceinture,1,6.04
+Délit,"J'ai conduit après avoir bu de l'alcool, contrôle d'alcoolémie positif.",alcool_stupefiants,alcool_stupefiants,1,6.23
+Contravention de degré 2,Je me suis garé sur le trottoir.,stationnement_trottoir,stationnement_trottoir,1,5.71
+Délit,"Après l'accident, j'ai pris la fuite.",delit_fuite,delit_fuite,1,6.48
+Délit,J'ai pris l'autoroute à contresens.,sens_inverse_autoroute,sens_inverse_autoroute,1,5.81
+Délit,J'ai fait demi-tour sur l'autoroute.,marche_arriere_autoroute,marche_arriere_autoroute,1,5.75
+Délit,Refus d'obtempérer face à un agent.,refus_obtemperer,refus_obtemperer,1,5.84
+Contravention de degré 1,Je circulais de nuit hors agglomération sans phares.,nuit_sans_eclairage,nuit_sans_eclairage,1,11.45
+Contravention de degré 1,Stationné de nuit hors agglomération sans aucun feu.,arret_nuit_sans_feux,arret_nuit_sans_feux,1,15.14
+Contravention de degré 1,J'ai commis un arrêt dangereux.,arret_dangereux,arret_dangereux,1,15.93
+Contravention de degré 1,J'ai franchi une ligne blanche continue.,ligne_continue,ligne_continue,1,14.67
+Contravention de degré 1,J'ai effectué un dépassement interdit.,depassement_irregulier,depassement_irregulier,1,10.73
+Contravention de degré 1,J'ai pris une rue en sens interdit.,sens_interdit,sens_interdit,1,12.08
+Contravention de degré 1,Le véhicule roulait avec des pneus lisses.,pneus_uses,pneus_uses,1,16.38
+Contravention de degré 1,Je n'ai pas passé le controle technique.,controle_technique,controle_technique,1,13.38
+Contravention de degré 1,J'ai franchi le peage sans payer.,peage,peage,1,10.15
+Contravention de degré 1,Surcharge du camion de 35 %.,surcharge_30_40,surcharge_30_40,1,5.69
+Contravention de degré 2,Je n'ai pas cédé la priorite à droite.,priorite,priorite,1,6.04
+Contravention de degré 2,Je me suis engagé sur la bande d'arrêt d'urgence.,bande_urgence_autoroute,bande_urgence_autoroute,1,7.05
+Contravention de degré 2,J'ai transporté un enfant de moins de 10 ans sur le siege avant.,enfant_siege_avant,enfant_siege_avant,1,8.26
+Contravention de degré 2,Je n'ai pas laissé passer un pieton.,priorite_pieton,priorite_pieton,1,5.9
+Contravention de degré 2,Surcharge du camion de 15 %.,surcharge_10_30,surcharge_10_30,1,3.88
+Degré indéterminé,J'ai conduit une moto sans casque.,casque_moto,casque_moto,1,7.73
+Hors catalogue,Radar : 79 km/h au lieu de 60.,,,1,3.79
+Contravention de degré 2,Radar : 80 km/h au lieu de 60.,vitesse_20_30,vitesse_20_30,1,7.31
+Contravention de degré 2,Radar : 89 km/h au lieu de 60.,vitesse_20_30,vitesse_20_30,1,7.8
+Contravention de degré 1,Radar : 90 km/h au lieu de 60.,vitesse_30_50,vitesse_30_50,1,14.32
+Contravention de degré 1,Radar : 109 km/h au lieu de 60.,vitesse_30_50,vitesse_30_50,1,13.08
+Délit,Radar : 110 km/h au lieu de 60.,exces_vitesse_50,exces_vitesse_50,1,6.8
+Contravention de degré 2,J'ai roulé à 88 en zone 60.,vitesse_20_30,vitesse_20_30,1,8.1
+Contravention de degré 2,J'ai utilisé mon telephone au volan.,telephone,telephone,1,6.57
+Contravention de degré 2,Sans ceinture derrière le volant.,ceinture,ceinture,1,6.2
+Délit,Mon contrôle révèle du cannabis.,alcool_stupefiants,alcool_stupefiants,1,6.09
+Contravention de degré 2,J'étais stationné sur le trottoir.,stationnement_trottoir,stationnement_trottoir,1,9.0
+Contravention de degré 1,J'ai grillé le STOP du carrefour.,stop_feu_rouge,stop_feu_rouge,1,16.51
+Hors catalogue,Surcharge de 5 %.,,,1,0.06
+Hors catalogue,Surcharge de 45 %.,,,1,4.33
+Hors catalogue,Comment renouveler une carte grise perdue ?,,,1,5.06
+Hors catalogue,"Bonjour, où est la gare ?",,,1,4.67

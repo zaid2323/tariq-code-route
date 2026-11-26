@@ -1,0 +1,17 @@
+[browser]
+gatherUsageStats = false
+
+[server]
+address = "127.0.0.1"
+maxUploadSize = 10
+
+[client]
+toolbarMode = "viewer"
+
+[theme]
+base = "light"
+primaryColor = "#1b624b"
+backgroundColor = "#f4f6f2"
+secondaryBackgroundColor = "#e7f0e9"
+textColor = "#172922"
+font = "sans serif"
