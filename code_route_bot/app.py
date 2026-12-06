@@ -1,6 +1,7 @@
 """Interface « Tariq » (Streamlit) : streamlit run code_route_bot/app.py"""
 from __future__ import annotations
 
+import base64
 import html
 import sys
 from dataclasses import asdict
@@ -21,8 +22,7 @@ from code_route_bot.orchestrator import Pipeline  # noqa: E402
 st.set_page_config(page_title="Tariq · Assistant routier", page_icon="🛣️", layout="wide", initial_sidebar_state="auto")
 
 EXEMPLE = "J'ai reçu un avis pour excès de vitesse. Que dois-je vérifier avant de payer ?"
-NAV = [("discussion", "Discussion", ":material/chat_bubble:"),
-       ("infractions", "Infractions & sanctions", ":material/description:"),
+NAV = [("infractions", "Infractions & sanctions", ":material/description:"),
        ("amendes", "Amendes & paiement", ":material/receipt_long:"),
        ("permis", "Permis & points", ":material/badge:"),
        ("contestation", "Contestation", ":material/balance:"),
@@ -34,18 +34,24 @@ SHORT = {"stop_feu_rouge": "Feu rouge / Stop", "telephone": "Téléphone au vola
 CSS = """
 <style>
 .stApp {
-  --page: #f4f6f2; --surface: #ffffff; --ink: #172922; --muted: #52645b;
-  --line: #d7e0d9; --soft: #e7f0e9; --accent: #1b624b; --strong: #123e31;
+  --page: #f4f2fb; --surface: #ffffff; --ink: #1c1944; --muted: #565274;
+  --line: #e2def3; --soft: #ede8ff; --accent: #6743d8; --strong: #492cc1;
   background: var(--page); color: var(--ink);
 }
 .stApp:has(.tariq-dark) {
-  --page: #14201c; --surface: #1d2b25; --ink: #eef5ee; --muted: #bacbc0;
-  --line: #42574c; --soft: #2a4136; --accent: #a8e3c7; --strong: #123e31;
+  --page: #171526; --surface: #221e36; --ink: #f4f0ff; --muted: #d0c8ed;
+  --line: #494064; --soft: #322850; --accent: #c9b6ff; --strong: #492cc1;
   color-scheme: dark;
 }
 .stApp [data-testid="stHeader"] { background: var(--page); color: var(--ink); }
 .block-container { max-width: 1250px; padding-top: 3.2rem; padding-bottom: 6rem; }
-section[data-testid="stSidebar"] { background: var(--surface); border-right: 1px solid var(--line); }
+section[data-testid="stSidebar"] {
+  --surface: #201b48; --ink: #f8f5ff; --muted: #cbc2e9; --line: #45406a;
+  --soft: #352866; --accent: #e0d4ff; --strong: #6445d8;
+  background: linear-gradient(160deg, #241d4f, #191633 75%);
+  color: var(--ink); border-right: 1px solid var(--line);
+}
+section[data-testid="stSidebar"] :is(summary, [data-testid="stSidebarCollapseButton"]) { color: var(--ink); }
 section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] { padding-top: 2rem; }
 .stApp h1, .stApp h2, .stApp h3, .stApp p, .stApp label { color: var(--ink); }
 .stApp a { color: var(--accent); }
@@ -82,35 +88,62 @@ section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] { padding-
 .side-label { color: var(--muted); font-size: .75rem; font-weight: 650; margin-top: .45rem; }
 section[data-testid="stSidebar"] .stButton > button { width: 100%; justify-content: flex-start; text-align: left; }
 .st-key-nav_ACTIVE button { background: var(--soft); color: var(--accent) !important; font-weight: 650; }
-.st-key-tariq_accueil {
-  --point: #b6cbc0;
-  background: radial-gradient(circle at 50% 0%, var(--soft), transparent 57%),
-              radial-gradient(var(--point) .75px, transparent .85px) 0 0 / 19px 19px,
-              var(--surface);
-  border: 1px solid var(--line); border-radius: 24px;
-  padding: clamp(1rem, 4vw, 3.3rem); max-width: 1050px; margin: 0 auto;
+.st-key-tariq_barre {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 15px;
+  padding: .55rem 1rem;
 }
-.stApp:has(.tariq-dark) .st-key-tariq_accueil { --point: #41594b; }
-.tariq-intro { text-align: center; padding: .65rem 0 1.5rem; }
+.tariq-barre-titre { display: flex; align-items: center; min-height: 2.5rem; font-weight: 700; }
+.st-key-tariq_accueil {
+  background:
+    radial-gradient(ellipse at 12% -24%, var(--soft) 0 32%, transparent 33%),
+    radial-gradient(ellipse at 89% -42%, var(--soft) 0 34%, transparent 35%),
+    var(--surface);
+  border: 1px solid var(--line); border-radius: 22px;
+  padding: clamp(1rem, 4vw, 3rem); max-width: 1090px; margin: .35rem auto 0;
+}
+.tariq-intro {
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center; gap: clamp(1rem, 3vw, 2.5rem); padding: .5rem 0 1rem;
+}
+.tariq-intro:not(:has(img)) { grid-template-columns: 1fr; }
 .tariq-intro .brand-icon {
-  width: 64px; height: 64px; border-radius: 22px; margin-bottom: 1.1rem;
-  background: linear-gradient(145deg, #35785e, #123e31);
-  box-shadow: 0 9px 26px #1b624b40, inset 0 1px 1px #ffffff50;
+  width: 44px; height: 44px; border-radius: 13px; margin-bottom: .9rem;
+  background: linear-gradient(145deg, #7958e9, #492cc1);
 }
 .stApp .tariq-intro h1 {
-  font-size: clamp(1.85rem, 4vw, 3.3rem); letter-spacing: -.052em;
-  line-height: 1.04; padding: 0; margin: 0 0 .75rem;
+  font-size: clamp(2rem, 4vw, 3.4rem); letter-spacing: -.055em;
+  line-height: 1.03; padding: 0; margin: 0 0 .75rem;
 }
-.stApp .tariq-intro p { color: var(--muted); margin: 0 auto; max-width: 53ch; }
+.tariq-intro h1 span { color: var(--accent); }
+.stApp .tariq-intro p { color: var(--muted); margin: 0; max-width: 47ch; }
+.tariq-illustration {
+  display: block; width: 100%; max-height: 255px; object-fit: contain; object-position: center;
+  border-radius: 19px; border: 1px solid var(--line); box-shadow: 0 10px 24px #34237422;
+}
 [class*="st-key-raccourci_"] {
-  background: var(--surface); border: 1px solid var(--line); border-radius: 13px;
-  padding: .65rem .85rem .8rem; height: 100%;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+  padding: .6rem .9rem .9rem; height: 100%; text-align: center;
+  box-shadow: 0 3px 12px #492cc10b;
 }
-.stApp [class*="st-key-raccourci_"] button { width: 100%; justify-content: flex-start; text-align: left; }
+.stApp [class*="st-key-raccourci_"] button {
+  width: 100%; min-height: 4.15rem; flex-direction: column; gap: .38rem;
+  border-color: transparent; font-weight: 700;
+}
+.stApp [class*="st-key-raccourci_"] button span[data-testid="stIconMaterial"] {
+  font-size: 1.65rem; color: var(--accent);
+}
 .stApp [class*="st-key-raccourci_"] button:hover { background: var(--soft); }
 .st-key-tariq_accueil [data-testid="stChatInput"] {
-  border: 1px solid var(--accent); border-radius: 13px; background: var(--surface);
+  border: 1px solid var(--accent); border-radius: 13px; background: var(--soft);
 }
+.st-key-tariq_accueil [data-testid="stChatInputSubmitButton"]:enabled {
+  background: var(--strong); color: #fff; border-radius: 9px;
+}
+.st-key-tariq_liens {
+  background: var(--soft); border: 1px solid var(--line); border-radius: 13px; padding: .45rem .75rem;
+}
+.tariq-liens-titre { color: var(--muted); font-size: .875rem; font-weight: 650; padding: .6rem 0; }
+.st-key-tariq_liens button { width: 100%; }
 .hero { color: var(--ink); font-weight: 700; letter-spacing: -.035em; }
 .hero-sub, .foot { color: var(--muted); margin-bottom: 1rem; }
 .foot { font-size: .8rem; }
@@ -139,7 +172,9 @@ section[data-testid="stSidebar"] .stButton > button { width: 100%; justify-conte
   .stHorizontalBlock { flex-wrap: wrap; }
   .stHorizontalBlock > div[data-testid="stColumn"] { min-width: 100%; }
   .tbl { display: block; overflow-x: auto; }
-  .tariq-intro { padding: .65rem 0 .5rem; }
+  .tariq-intro { grid-template-columns: 1fr; padding: .65rem 0 .5rem; }
+  .tariq-illustration { max-height: 185px; }
+  .st-key-tariq_barre .stHorizontalBlock { gap: .2rem; }
   .st-key-tariq_accueil { border-radius: 16px; }
 }
 </style>
@@ -236,16 +271,26 @@ def dh(n: int) -> str:
     return f"{n:,}".replace(",", " ") + " DH"
 
 
-# =========================================================================== barre latérale
+# =========================================================================== navigation
+with st.container(key="tariq_barre"):
+    titre_barre, recherche_barre = st.columns([1, 2], gap="small")
+    titre_barre.markdown('<div class="tariq-barre-titre">Assistant routier</div>', unsafe_allow_html=True)
+    terme = ""
+    if historique:
+        terme = recherche_barre.text_input("Rechercher une discussion", key="recherche_historique",
+                                           placeholder="Rechercher dans l’historique…", label_visibility="collapsed")
+
 with st.sidebar:
     st.markdown(f'<div class="brand"><div class="brand-icon">{LOGO_SVG.format(s=22)}</div><div><strong>Tariq</strong>'
                 '<small>Code de la route marocain</small></div></div>', unsafe_allow_html=True)
     if st.button("Nouvelle discussion", key="newchat", type="primary", icon=":material/add:"):
         nouvelle_discussion()
         st.rerun()
+    if st.button("Accueil", key="nav_discussion", icon=":material/home:"):
+        ss.page = "discussion"
+        st.rerun()
     st.markdown('<div class="side-label">Historique</div>', unsafe_allow_html=True)
     if historique:
-        terme = st.text_input("Rechercher une discussion")
         conversations = historique.rechercher(terme)
         if not conversations:
             st.caption("Aucun résultat" if terme else "Vos discussions enregistrées apparaîtront ici.")
@@ -512,12 +557,22 @@ def champ_question() -> None:
     st.chat_input("Écrivez votre question…", key="question_tariq", on_submit=mettre_question_en_attente)
 
 
+@st.cache_data(show_spinner=False)
+def illustration_accueil() -> str:
+    chemin = Path(__file__).with_name("assets") / "tariq-route.webp"
+    if not chemin.is_file():
+        return ""
+    donnees = base64.b64encode(chemin.read_bytes()).decode("ascii")
+    return f'<img class="tariq-illustration" src="data:image/webp;base64,{donnees}" alt="">'
+
+
 def accueil() -> None:
     with st.container(key="tariq_accueil"):
         st.markdown(
-            f'<section class="tariq-intro"><span class="brand-icon">{LOGO_SVG.format(s=34)}</span>'
-            '<h1>Que souhaitez-vous vérifier&nbsp;?</h1>'
-            '<p>Posez une question sur votre contravention, vos points ou les démarches au Maroc.</p></section>',
+            f'<section class="tariq-intro"><div><span class="brand-icon">{LOGO_SVG.format(s=24)}</span>'
+            '<h1>Que souhaitez-vous <span>vérifier&nbsp;?</span></h1>'
+            '<p>Posez une question sur votre contravention, vos points ou les démarches au Maroc.</p>'
+            f'</div>{illustration_accueil()}</section>',
             unsafe_allow_html=True,
         )
         options = [
@@ -535,6 +590,16 @@ def accueil() -> None:
                     st.rerun()
                 st.caption(aide)
         champ_question()
+        with st.container(key="tariq_liens"):
+            titre, infractions, permis = st.columns([1, 1, 1], gap="small")
+            titre.markdown('<div class="tariq-liens-titre">Autres guides</div>', unsafe_allow_html=True)
+            for colonne, page, libelle, icone in (
+                (infractions, "infractions", "Infractions et barèmes", ":material/list_alt:"),
+                (permis, "permis", "Permis et points", ":material/badge:"),
+            ):
+                if colonne.button(libelle, key=f"accueil_{page}", icon=icone):
+                    ss.page = page
+                    st.rerun()
         with st.expander("Joindre un avis · PDF ou photo", expanded=bool(ss.get("flash"))):
             panneau_upload()
         st.caption("Informations indicatives. Évitez de partager des données personnelles.")

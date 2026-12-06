@@ -1,0 +1,387 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern,microtype}
+\usepackage[a4paper,margin=2.15cm,headheight=15pt]{geometry}
+\usepackage{graphicx,xcolor,booktabs,tabularx,array,enumitem,tikz,fancyhdr}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[colorlinks=true,linkcolor=vert,urlcolor=vert]{hyperref}
+\definecolor{vert}{HTML}{433297}
+\definecolor{sauge}{HTML}{F0EDFA}
+\definecolor{encre}{HTML}{211D39}
+\color{encre}
+\hypersetup{linkcolor=vert,urlcolor=vert,pdftitle={Tariq : rapport de projet},pdfauthor={Zaid Sahri et Hicham Lamkhlkhal}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\renewcommand{\arraystretch}{1.18}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\fichier}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\figlegende}[1]{\par\refstepcounter{figure}\addcontentsline{lof}{figure}{\protect\numberline{\thefigure}#1}\noindent{\centering\small\textcolor{vert}{\textbf{Figure \thefigure.}} #1\par}}
+\newcommand{\encadre}[1]{\par\noindent\colorbox{sauge}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\raggedright #1}}\par}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\textcolor{vert}{\textbf{Tariq}}}
+\rhead{\small IA générative textuelle}
+\cfoot{\small\thepage}
+\tikzset{bloc/.style={draw=vert,fill=sauge,rounded corners=2mm,align=center,inner sep=7pt,font=\small},
+flux/.style={-{Latex[length=2mm]},semithick,draw=vert}}
+
+\begin{document}
+
+%==================================================
+% PAGE DE GARDE (seule sur sa page)
+%==================================================
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\centering
+\vspace*{0.3cm}
+{\normalsize Projet d'ingénierie en IA générative textuelle\par}
+\vspace{1.2cm}
+{\color{vert}\rule{.8\textwidth}{.8pt}\par}
+\vspace{.55cm}
+{\fontsize{43}{47}\selectfont\bfseries\color{vert} Tariq\par}
+\vspace{.35cm}
+{\Large Assistant conversationnel du Code de la route marocain\par}
+\vspace{.45cm}
+{\normalsize Rapport technique --- conception, réalisation et fonctionnement\par}
+\vspace{.55cm}
+{\color{vert}\rule{.8\textwidth}{.8pt}\par}
+\vfill
+\includegraphics[width=.8\textwidth]{logo-emsi.png}\par
+\vfill
+{\large Réalisé par\par}
+\vspace{.2cm}
+{\Large\bfseries Zaid Sahri \quad et \quad Hicham Lamkhlkhal\par}
+\vfill
+{\normalsize 6 décembre 2026\par}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+\clearpage
+
+%==================================================
+% RÉSUMÉ (page dédiée)
+%==================================================
+\section*{Résumé}
+\addcontentsline{toc}{section}{Résumé}
+Tariq est un chatbot francophone qui aide un conducteur à comprendre un avis de contravention au Maroc. Il collecte les faits, recherche des passages dans un corpus juridique, classe la situation et calcule la sanction par règles. Un module de vérification contrôle les références et les valeurs avant la présentation du résultat. Le modèle Gemini 3.5 Flash-Lite, facultatif, intervient dans l'interprétation et la rédaction. L'interface Streamlit donne accès à la discussion, au dépôt local d'un avis, à un historique SQLite et aux guides pratiques.
+
+Le jeu de régression enregistré couvre 44 scénarios, dont les 28 entrées du catalogue. Les 44 scénarios sont corrects selon les champs attendus. Ce résultat caractérise le jeu de test choisi et le corpus fourni. Il ne mesure pas la précision en conditions réelles. Le prototype fonctionne en local. Streamlit Community Cloud est la cible retenue pour la démonstration distante avec Gemini actif.
+
+\textbf{Mots-clés} \quad Chatbot, IA générative, TF-IDF, RAG, règles métier, Streamlit.
+
+%==================================================
+% ABSTRACT (page dédiée)
+%==================================================
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+Tariq is a French-language chatbot that helps users understand Moroccan traffic violation notices. It combines document retrieval, rule-based calculations and source verification. An optional Gemini integration supports language understanding and response drafting. The local prototype achieved the expected results on all 44 recorded offline regression scenarios. The current Streamlit application is intended for a restricted jury demonstration on Streamlit Community Cloud, with Gemini configured through server-side secrets. Cloud deployment remains to be validated.
+
+\textbf{Keywords} \quad Chatbot, generative AI, information retrieval, rule-based systems.
+\clearpage
+
+%==================================================
+% TABLE DES MATIÈRES ET FIGURES
+%==================================================
+\setcounter{tocdepth}{1}
+\tableofcontents
+\listoffigures
+\clearpage
+
+%==================================================
+% INTRODUCTION GÉNÉRALE (page dédiée)
+%==================================================
+\section*{Introduction générale}
+\addcontentsline{toc}{section}{Introduction générale}
+La consultation du Code de la route marocain peut être difficile pour un conducteur qui cherche à interpréter un avis précis. Les seuils, les délais et les exceptions sont répartis dans plusieurs textes. L'objectif du projet est de rendre cette information plus accessible par un dialogue qui précise les faits et indique les sources.
+
+La démarche commence par le cadrage du besoin et la sélection des textes. Elle se poursuit avec la construction de l'index, la formalisation des règles et l'intégration de Gemini. L'orchestrateur relie ensuite ces composants à l'interface. Les essais conduisent à des corrections avant la préparation de la livraison et de l'hébergement.
+
+%==================================================
+% 1. CONTEXTE
+%==================================================
+\section{Contexte, existant et solution proposée}
+Cette première partie explique pourquoi le projet existe, ce qui se fait aujourd'hui pour répondre au besoin, et en quoi Tariq propose une approche différente.
+
+\subsection{Problème et public}
+Un conducteur peut comprendre les faits décrits dans son avis tout en hésitant sur les distinctions qui changent la réponse, par exemple la limitation, la vitesse retenue, le délai de paiement et la situation de récidive. La consultation du texte réglementaire ou des informations de la NARSA reste la démarche de référence. Tariq propose une première lecture guidée et rend visibles les articles qui motivent la réponse. Son public cible est constitué de conducteurs francophones et d'utilisateurs en démonstration pédagogique.
+
+\subsection{Étude de l'existant}
+L'avis remis au conducteur décrit les faits et les suites de la procédure. La NARSA et les textes officiels constituent les références pour vérifier ces informations. Une recherche manuelle demande toutefois de connaître les mots-clés, de choisir le texte pertinent et de reconnaître les exceptions qui changent la réponse. C'est cette difficulté pratique que le projet cherche à réduire.
+
+\subsection{Solution proposée}
+Tariq combine une recherche documentaire locale et un moteur de règles. Le dialogue demande les données manquantes, puis présente les éléments vérifiables et leurs sources. Le prototype sert à orienter l'utilisateur et à préparer la lecture des documents de référence, sans se substituer à la décision officielle.
+
+\clearpage
+%==================================================
+% 2. BESOINS
+%==================================================
+\section{Spécification des besoins}
+Pour que la solution soit évaluable, les besoins ont été traduits en exigences, chacune associée à un comportement attendu et à un moyen de validation.
+
+\subsection{Exigences fonctionnelles et critères de validation}
+Le tableau ci-dessous relie chaque exigence au comportement attendu et à la manière de le vérifier.
+
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{.24\textwidth}YY@{}}
+\toprule
+Exigence & Comportement attendu & Validation \\
+\midrule
+Collecte et contexte & Conserver les faits utiles et demander une valeur manquante. & Dialogue sur l'excès de vitesse et reprise du dossier. \\
+Exactitude conditionnelle & Déduire le barème à partir d'un code reconnu et des faits connus. & Tests des seuils, délais, points et exclusions de conciliation. \\
+Justification & Afficher les articles et les preuves disponibles. & Tests d'ingestion et rejet d'un montant ou d'une référence inconnus. \\
+Continuité & Permettre de retrouver, exporter ou effacer une discussion. & Test d'aller-retour SQLite et vérification Streamlit. \\
+Confidentialité & Traiter les avis téléversés en mémoire et hors ligne. & Test de lecture en mémoire et contrôle des paramètres de session. \\
+Résilience & Continuer sans Gemini et expliquer les cas non couverts. & Simulation d'une indisponibilité de l'API et cas hors catalogue. \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Exigences non fonctionnelles}
+L'interface doit rester lisible sur ordinateur et sur mobile. Le fonctionnement hors ligne doit rester accessible en cas d'indisponibilité de Gemini. Les documents téléversés dans le prototype sont traités en mémoire. Les secrets sont chargés depuis la configuration locale et exclus du dépôt. Le code, les fichiers sources et les tests permettent de reproduire la démonstration.
+
+\subsection{Périmètre}
+La plateforme couvre une infraction principale, les règles du catalogue et la consultation des guides sur les amendes, permis, démarches et contestations. La date de notification peut être collectée. Le choix du délai exploite les informations déclarées, sans calcul automatique d'une date butoir. La décision officielle relève de l'autorité compétente.
+
+\clearpage
+%==================================================
+% 3. ENVIRONNEMENT ET DONNÉES
+%==================================================
+\section{Environnement technique et données}
+Après avoir précisé les besoins, cette partie décrit les moyens techniques retenus pour y répondre et les textes juridiques sur lesquels s'appuie le moteur.
+
+\subsection{Environnement de réalisation}
+Le développement et les essais ont été réalisés sous Windows, en Python 3.12, avec VS Code et PowerShell. Le poste exécute Streamlit dans un environnement Python isolé et accède à l'interface par navigateur. L'indexation s'effectue en local sur le processeur. Aucun GPU dédié n'a été nécessaire pour la démonstration. Une connexion Internet est requise pour installer les dépendances et pour appeler Gemini quand ce mode est activé. Le tableau suivant précise le rôle de chaque outil et la raison de son choix.
+
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{.26\textwidth}YY@{}}
+\toprule
+Outil & Usage dans Tariq & Motif du choix \\
+\midrule
+Python et Streamlit & Backend et interface intégrée. & Une seule application à installer et à démontrer, avec widgets natifs. \\
+pypdf et PyMuPDF & Extraction de texte ou rendu de PDF. & Accès aux textes de référence et gestion des avis numériques ou scannés. \\
+Tesseract, facultatif & Reconnaissance optique des scans. & La loi et le décret disposent déjà d'une couche texte exploitable. \\
+scikit-learn & Index lexical TF-IDF sur des groupes de caractères. & Recherche légère, locale et reproductible sur un corpus limité. \\
+Gemini et google-genai & Extraction, aide à la classification et rédaction. & Souplesse devant les formulations libres et repli local prévu. \\
+SQLite & Échanges, dossier et avis de pertinence. & Transactions locales et aucun serveur de base à administrer. \\
+pytest et pytest-cov & Tests et couverture du code. & Mesures reproductibles et détection des régressions. \\
+Git, GitHub et Jupyter & Versionnement et notebook générateur. & Code, documentation et artefacts de validation regroupés. \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Corpus utilisé}
+Les sources du calcul sont la loi 52.05 du Code de la route dans sa version arabe consolidée fournie, le décret 2.10.313 sur les amendes transactionnelles et forfaitaires, et le Bulletin officiel n\textsuperscript{o} 5878 bis dans sa version française scannée. Les PDF sont dans \fichier{pdfs/}. Le corpus indexé contient des extraits associés à leur source et, lorsque l'extraction le permet, au numéro d'article. Il appartient à l'équipe de vérifier l'actualité des textes avant une nouvelle diffusion.
+
+\clearpage
+%==================================================
+% 4. CONCEPTION
+%==================================================
+\section{Conception et architecture}
+Cette partie explique comment les données sont préparées, puis comment une question traverse les différents modules jusqu'à la réponse.
+
+\subsection{Préparer et interroger le corpus}
+La figure suivante montre la chaîne de préparation, depuis les PDF juridiques jusqu'à l'index de recherche.
+
+\begin{center}
+\begin{tikzpicture}[node distance=7mm]
+\node[bloc] (pdf) {PDF juridiques};
+\node[bloc,right=of pdf] (txt) {Extraction\\OCR si nécessaire};
+\node[bloc,right=of txt] (art) {Articles et extraits\\avec références};
+\node[bloc,right=of art] (idx) {Cache JSON\\index TF-IDF};
+\draw[flux] (pdf)--(txt);
+\draw[flux] (txt)--(art);
+\draw[flux] (art)--(idx);
+\end{tikzpicture}
+\figlegende{Préparation du corpus juridique.}
+\end{center}
+L'ingestion nettoie les textes et découpe la loi et le décret selon les articles reconnaissables. La recherche pondère des fragments de mots par leur fréquence locale et dans l'ensemble du corpus, puis ordonne les passages selon leur proximité avec la requête. Une recherche lexicale simplifiée prend le relais lorsque scikit-learn est indisponible. Le vérificateur peut relire directement un article par son numéro, indépendamment du score de recherche.
+
+\subsection{Contenu de l'index}
+Le cache actuel \fichier{data/chunks.json} contient \textbf{1\,117 passages}. Il en compte 432 issus de la loi, 17 du décret et 668 du Bulletin officiel. Chaque passage possède un texte, une langue, une source et, lorsque l'extraction le permet, un article ou une page. Les index français et arabe sont construits séparément. Le TF-IDF porte sur des groupes de trois à cinq caractères. Un score de similarité sert à classer les candidats, tandis que la recherche par numéro d'article permet de récupérer les références précises du barème.
+
+\subsection{Traiter une question}
+Une fois le corpus prêt, chaque question suit un enchaînement de six modules, présenté dans la figure ci-dessous.
+
+\begin{center}
+\begin{tikzpicture}[node distance=8mm and 9mm]
+\node[bloc,text width=35mm] (a) {1. Collecter\\dossier conversationnel};
+\node[bloc,text width=35mm,right=of a] (b) {2. Rechercher\\passages juridiques};
+\node[bloc,text width=35mm,right=of b] (c) {3. Classer\\infraction candidate};
+\node[bloc,text width=35mm,below=of c] (d) {4. Calculer\\barème symbolique};
+\node[bloc,text width=35mm,left=of d] (e) {5. Vérifier\\articles et valeurs};
+\node[bloc,text width=35mm,left=of e] (f) {6. Expliquer\\résultat et sources};
+\draw[flux](a)--(b);\draw[flux](b)--(c);\draw[flux](c)--(d);
+\draw[flux](d)--(e);\draw[flux](e)--(f);
+\end{tikzpicture}
+\figlegende{Enchaînement des six modules du chatbot.}
+\end{center}
+L'orchestrateur coordonne ces six rôles. Le dossier mémorise par exemple les vitesses, la récidive et la question en attente. Si un fait déterminant manque, la réponse est une relance. Si la situation reste hors catalogue ou si le contrôle juridique échoue, l'utilisateur reçoit une explication sans sanction validée.
+
+\encadre{\textbf{Décision structurante.} Gemini aide à comprendre et à expliquer. Les montants, les points et les exclusions de conciliation proviennent du moteur symbolique. Le modèle peut proposer une qualification, qui conserve une part d'incertitude. La vérification et le gabarit local limitent les erreurs de rédaction.}
+
+\subsection{Contrats des modules et gestion d'un tour}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{.22\textwidth}YY@{}}
+\toprule
+Module & Ce qu'il reçoit & Ce qu'il produit \\
+\midrule
+Conversationnel & Message, faits déjà acquis et question en attente. & Dossier structuré ou demande de précision. \\
+Juridique & Dossier et requêtes en français ou en arabe. & Passages du corpus et références candidates. \\
+Analyse & Faits, extraits et codes admissibles du catalogue. & Code d'infraction ou cas non classé. \\
+Symbolique & Code et contexte, dont la récidive et le délai déclaré. & Degré, montants, points et données encore nécessaires. \\
+Vérificateur & Résultat calculé, catalogue et articles chargés. & Verdict, preuves et avertissements. \\
+Rédacteur & Résultat validé et références sélectionnées. & Explication contrôlée et affichée avec les sources. \\
+\bottomrule
+\end{tabularx}
+
+Les cas chiffrés de vitesse ou de surcharge suivent d'abord des règles explicites. Pour les autres situations, Gemini peut proposer un code parmi les entrées autorisées. En son absence, le classement peut s'appuyer sur les mots-clés. Le catalogue contient \textbf{28 situations}. La qualification reste incertaine quand le message est ambigu ou que plusieurs infractions se recoupent.
+
+\subsection{Place du RAG et contrôle du résultat}
+Le RAG, ou génération augmentée par la recherche, intervient quand des extraits retrouvés servent de contexte à Gemini. L'agent d'analyse peut transmettre les passages pertinents pour aider à choisir une qualification. Le rédacteur reçoit les références retenues après le calcul. Le calcul lui-même utilise les règles de \fichier{baremes.py}. La distinction entre qualification, calcul et rédaction permet de tester ces opérations séparément.
+
+Si les données nécessaires manquent, le moteur renvoie une relance. Une décision rejetée peut être reclassée une fois avant une réponse sans sanction validée. Au stade de la rédaction, un contrôle supplémentaire compare les montants, points et articles cités. Le gabarit Python sert de repli lorsque Gemini est indisponible ou quand sa rédaction échoue de nouveau au contrôle.
+
+\clearpage
+%==================================================
+% 5. RÉALISATION
+%==================================================
+\section{Réalisation et parcours utilisateur}
+Cette partie montre le prototype du point de vue de l'utilisateur : un cas concret de démonstration, puis l'interface, la gestion des erreurs et la protection des données.
+
+\subsection{Cas de démonstration}
+Le dialogue ci-dessous illustre le parcours type d'un avis radar.
+
+\begin{center}
+\begin{tikzpicture}[node distance=5mm]
+\node[bloc,text width=125mm] (s1) {Utilisateur : « J'ai reçu un avis radar »};
+\node[bloc,text width=125mm,below=of s1] (s2) {Tariq demande la limitation puis la vitesse retenue};
+\node[bloc,text width=125mm,below=of s2] (s3) {Utilisateur : « 60 et 85 » \quad $\longrightarrow$ \quad excès calculé de 25 km/h};
+\node[bloc,text width=125mm,below=of s3] (s4) {Tariq présente la qualification du catalogue, le barème et les sources};
+\draw[flux](s1)--(s2);\draw[flux](s2)--(s3);\draw[flux](s3)--(s4);
+\end{tikzpicture}
+\figlegende{Dialogue de démonstration sur un avis radar.}
+\end{center}
+Cet exemple synthétique illustre un cas de deuxième degré classé par les seuils du moteur. Lors de la démonstration, un deuxième dialogue avec une différence de 32 km/h permet de montrer la relance sur la récidive. Si l'utilisateur répond qu'il ignore cette information, l'application maintient la demande de clarification avant de présenter un forfait.
+
+\subsection{Interface et traitement des erreurs}
+L'accueil comporte une saisie directe, des raccourcis vers les vitesses, les délais et la contestation, ainsi qu'un dépôt PDF ou photo. Pendant l'échange, le panneau de situation récapitule les faits. Le résultat met en avant la qualification et les éléments chiffrés disponibles. Les explications, les sources et les détails de vérification se déplient. Un export Markdown et des boutons de pertinence complètent le parcours.
+
+\subsection{Persistance et confidentialité}
+En mode historique, SQLite associe les tours de dialogue au dossier de la conversation. Il est possible de rechercher une discussion, de la renommer, de la supprimer ou de purger l'historique. L'analyse d'un avis joint ouvre une discussion en mémoire, sans appel à Gemini ni enregistrement dans SQLite. Le dépôt accepte les PDF et les photos jusqu'à 10 Mo. La lecture utilise d'abord la couche texte du PDF et peut recourir à Tesseract pour les images et les scans. Quand Gemini est activé pour une discussion ordinaire, les messages utiles à l'analyse peuvent être envoyés au fournisseur. La clé est fournie dans la configuration locale. Elle ne figure pas dans le dépôt. Si l'API échoue ou si un PDF est illisible, Tariq indique le problème et recourt aux règles ou demande une saisie manuelle selon le cas.
+
+\clearpage
+%==================================================
+% 6. VALIDATION
+%==================================================
+\section{Validation et résultats}
+Après la réalisation, il faut vérifier que le prototype se comporte comme prévu. Cette partie présente la méthode de test, les résultats obtenus et les corrections apportées à la suite des essais.
+
+\subsection{Protocole}
+Les tests unitaires couvrent notamment la lecture des articles, les montants par délai, la récidive et la cohérence des sanctions. Les tests d'intégration exercent le dialogue, l'historique, la vérification des sources et le traitement d'un document en mémoire. Les tests de régression rejouent des formulations de référence, les seuils de vitesse et des cas absents du catalogue. Une réussite signifie que les champs attendus du scénario correspondent au résultat. Le temps de réponse cumule les tours du scénario et exclut le chargement du corpus.
+
+\begin{tabularx}{\textwidth}{@{}Yrrr@{}}
+\toprule
+Catégorie & Corrects & Taux & Temps moyen \\
+\midrule
+Contraventions du 1\textsuperscript{er} degré & 15/15 & 100\,\% & 14,52 ms \\
+Contraventions du 2\textsuperscript{e} degré & 15/15 & 100\,\% & 7,21 ms \\
+Délits & 8/8 & 100\,\% & 6,00 ms \\
+Degré indéterminé & 1/1 & 100\,\% & 7,73 ms \\
+Hors catalogue & 5/5 & 100\,\% & 3,58 ms \\
+\midrule
+\textbf{Total} & \textbf{44/44} & \textbf{100\,\%} & \textbf{9,08 ms} \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Lecture des résultats}
+Le dernier relevé de tests automatisés consigné comptait 73 réussites, un test Gemini réel ignoré et 57\,\% de couverture globale. Un dialogue synthétique avec Gemini 3.5 Flash-Lite a ensuite été vérifié localement après correction du délai de l'API. Les 44 scénarios de régression sont mesurés hors ligne et figurent dans les rapports CSV et Markdown du dépôt. L'accueil et la navigation ont été vérifiés dans Streamlit. L'affichage a été contrôlé dans Chrome en largeur bureau et mobile. Les essais sur un corpus choisi peuvent surestimer les performances sur des messages réels ou des scans dégradés.
+
+\subsection{Évolutions après essais}
+Les essais ont conduit à quatre corrections. Une réponse incertaine sur la récidive déclenche désormais une nouvelle relance, au lieu de fixer implicitement le contexte. Les vitesses retenues et les limitations sont maintenant distinguées, et les décimales sont conservées près des seuils. La vérification repère en outre des montants non autorisés dans des plages et du texte mis en forme. Enfin, l'accueil a été simplifié après vérification sur petit écran, de sorte que la saisie y est accessible directement.
+
+\clearpage
+%==================================================
+% 7. DÉMONSTRATION ET DÉPLOIEMENT
+%==================================================
+\section{Guide de démonstration et déploiement}
+Cette partie explique comment reproduire le prototype, comment le présenter devant le jury, puis comment il sera mis en ligne.
+
+\subsection{Reproduire sur un poste Windows}
+Récupérer le dépôt privé avec un compte autorisé. Dans le terminal PowerShell, se placer à la racine du projet, là où se trouvent \fichier{requirements.txt} et \fichier{pdfs/}. Puis exécuter les commandes suivantes.
+
+\begin{verbatim}
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m streamlit run code_route_bot/app.py
+\end{verbatim}
+
+Ouvrir \url{http://127.0.0.1:8501} avec le navigateur du poste. Le mode hors ligne est suffisant pour la démonstration. Une clé Gemini peut être configurée dans un fichier \fichier{.env} en suivant le README. Pour mesurer la régression, lancer \fichier{python -m code_route_bot.evaluation} avec l'interpréteur de l'environnement. Le notebook peut recréer les fichiers applicatifs. Le README précise les étapes de reprise.
+
+\subsection{Déroulé conseillé devant le jury}
+La démonstration commence par l'ouverture de Tariq, la sélection du raccourci « Excès de vitesse » et la réponse « 60 et 85 ». Elle se poursuit en dépliant les sources et l'explication, puis en ouvrant l'historique et en exportant la discussion. Il est ensuite utile de poser une question hors catalogue pour observer la réponse sans sanction. Un avis de démonstration anonymisé est alors déposé afin d'illustrer le traitement local. La présentation se termine par le rapport de régression et un test de seuil, qui relient l'interface au moteur.
+
+\clearpage
+\clearpage
+\subsection{Déploiement prévu sur Streamlit Community Cloud}
+L'instance vérifiée fonctionne sur le poste du projet. Streamlit Community Cloud est retenu pour héberger l'interface existante et préparer une démonstration distante avec Gemini actif. Vercel reste une piste pour une future architecture web séparant interface et API. Aucune URL hébergée n'a encore été validée.
+
+\begin{center}
+\begin{tikzpicture}[node distance=7mm]
+\node[bloc] (git) {Dépôt GitHub\\branche de démo};
+\node[bloc,right=of git] (cloud) {Streamlit Community Cloud\\interface et moteur Python};
+\node[bloc,right=of cloud] (jury) {Navigateur\\du jury};
+\node[bloc,below=of cloud] (gem) {Gemini 3.5 Flash-Lite\\via secret côté serveur};
+\draw[flux](git)--(cloud);
+\draw[flux](jury)--(cloud);
+\draw[flux](cloud)--(gem);
+\end{tikzpicture}
+\figlegende{Architecture prévue pour la démonstration hébergée.}
+\end{center}
+
+\subsubsection{Préparation et recette}
+\begin{enumerate}[leftmargin=*]
+\item Publier la version finale du code, de l'illustration et du corpus utile sur GitHub. Conserver les clés et la base locale hors du dépôt.
+\item Désactiver l'historique partagé sur l'instance de démonstration ou isoler les conversations par utilisateur. Restreindre l'accès aux personnes autorisées.
+\item Dans Community Cloud, choisir \path{code_route_bot/app.py} comme point d'entr?e. Ajouter au service les secrets suivants \cite{streamlit-deploiement,streamlit-secrets}.
+\path{GEMINI_API_KEY} et \path{GEMINI_MODEL}.
+\item Tester l'URL depuis une autre session. Vérifier le dialogue multi-tours, l'affichage des sources, un appel réel à Gemini et le repli hors ligne.
+\item Essayer un avis de démonstration anonymisé. En hébergement, le fichier transite vers le serveur. Vérifier la disponibilité de l'OCR avant de présenter cette fonction au jury.
+\end{enumerate}
+
+\clearpage
+%==================================================
+% 8. TRANSFÉRABILITÉ ET LIMITES
+%==================================================
+\section{Transférabilité et limites}
+Pour finir, cette partie examine ce qui peut être réutilisé ailleurs, ce que le prototype ne sait pas faire, et ce que l'équipe retient de l'expérience.
+
+\subsection{Éléments réutilisables}
+Un autre projet d'assistance documentaire peut réutiliser l'interface, l'historique, l'orchestration et la démarche de test. Le transfert vers une autre réglementation demande un corpus daté, des règles spécifiques, une vérification par des personnes compétentes et de nouveaux cas de référence. La démonstration de transférabilité dans Tariq repose sur plusieurs formulations d'un même fait et sur les cas à 19, 20, 29, 30, 49 et 50 km/h d'excès, qui vérifient les frontières du catalogue.
+
+\subsection{Limites et contrôle humain}
+Le prototype traite un seul cas principal par réponse : les infractions simultanées, les exceptions et les récidives complexes demandent donc une lecture humaine. Une formulation ambiguë ou un OCR incorrect peut conduire à une qualification inadéquate, ce que le dossier visible permet de corriger. Par ailleurs, le contrôle numérique des passages juridiques ne remplace ni la vérification de la ligne exacte du tableau des points, ni la veille réglementaire. Enfin, une campagne de tests Gemini plus large, les mesures sur des avis variés et la validation d'un accès distant restent à compléter.
+
+\subsection{Bilan réflexif}
+Les essais ont montré que le sens des deux vitesses et l'incertitude sur la récidive influent davantage sur la fiabilité qu'une formulation plus fluide. La séparation entre extraction, règles, vérification et rédaction a rendu les corrections ciblées et testables. La suite du projet devrait constituer un jeu annoté indépendant, élargir les cas ambigus et renforcer la preuve article par article avant d'étendre le public.
+
+\clearpage
+%==================================================
+% CONCLUSION GÉNÉRALE (page dédiée)
+%==================================================
+\section*{Conclusion générale}
+\addcontentsline{toc}{section}{Conclusion générale}
+Le prototype montre comment associer un dialogue guidé, des textes juridiques et des règles vérifiables. Les résultats hors ligne sont reproductibles sur le jeu de régression retenu. La prochaine étape consiste à valider la version Streamlit Community Cloud sur un accès jury et à éprouver la qualification sur des demandes annotées indépendamment.
+\clearpage
+
+%==================================================
+% RÉFÉRENCES (page dédiée)
+%==================================================
+\section*{Références et livrables}
+\addcontentsline{toc}{section}{Références et livrables}
+Le projet s'appuie sur le guide pédagogique du Dr. Hasnââ Chaabi, \emph{Guide réalisation projet -- IA générative textuelle}, remis au binôme. Les textes juridiques exploités sont la loi marocaine 52.05, le décret 2.10.313 et le Bulletin officiel n\textsuperscript{o} 5878 bis, disponibles dans le dossier \fichier{pdfs/}.
+
+Les livrables comprennent le \href{https://github.com/zaid2323/tariq-code-route}{dépôt GitHub privé Tariq}, qui contient le code, le notebook, les tests et la documentation technique, ainsi que les fichiers \path{rapports/regression.md} et \path{rapports/regression.csv}, qui donnent la synthèse et le détail des scénarios d'évaluation.
+
+\renewcommand{\refname}{Sources techniques}
+\begin{thebibliography}{9}
+\bibitem{streamlit-deploiement} Streamlit, \href{https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy}{Déployer une application sur Community Cloud}.
+\bibitem{streamlit-secrets} Streamlit, \href{https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management}{Configurer les secrets d'une application}.
+\end{thebibliography}
+
+\end{document}

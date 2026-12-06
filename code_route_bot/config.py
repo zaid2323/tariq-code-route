@@ -11,7 +11,7 @@ try:  # lecture facultative d'un fichier .env (GEMINI_API_KEY=...)
 except Exception:  # python-dotenv absent : on utilise seulement les variables d'environnement
     pass
 
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "") or os.getenv("GOOGLE_API_KEY", "")
 
 # Les trois documents fournis pour le projet

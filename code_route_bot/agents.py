@@ -27,7 +27,7 @@ class LLM:
                 from google import genai
                 from google.genai import types
 
-                self.client = genai.Client(api_key=config.GEMINI_API_KEY, http_options=types.HttpOptions(timeout=8000))
+                self.client = genai.Client(api_key=config.GEMINI_API_KEY, http_options=types.HttpOptions(timeout=20000))
                 self.types = types
             except Exception:  # SDK absent ou clé invalide
                 self.error = "SDK Gemini indisponible."
