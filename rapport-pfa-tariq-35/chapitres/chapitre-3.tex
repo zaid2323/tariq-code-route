@@ -1,0 +1,124 @@
+\section{Réalisation, validation et Learning Log}
+\markboth{Réalisation, validation et Learning Log}{Réalisation, validation et Learning Log}
+Ce chapitre décrit le passage de l'architecture à une interface utilisable et examine la manière dont les résultats ont été évalués. Le journal d'apprentissage relie les erreurs observées aux décisions prises pendant le développement.
+
+\subsection{Réalisation et parcours utilisateur}
+\subsubsection{Flux de conversation}
+La figure~\ref{fig:conversation} distingue un message qui complète un dossier d'un message qui déclenche la réponse. L'orchestrateur maintient la question en attente lorsque les faits sont insuffisants. Une fois les faits disponibles, la décision suit les contrôles décrits au chapitre précédent.
+
+\begin{center}
+\begin{tikzpicture}[node distance=6mm]
+\node[bloc] (entree) {Message entrant};
+\node[bloc,right=of entree] (dossier) {Mise à jour du dossier};
+\node[bloc,right=of dossier] (test) {Faits suffisants ?};
+\node[bloc,below=of test] (suite) {Analyse et réponse contrôlée};
+\node[bloc,left=of suite] (relance) {Demande de précision};
+\draw[flux](entree)--(dossier);\draw[flux](dossier)--(test);
+\draw[flux](test)--node[right,font=\small]{Oui}(suite);
+\draw[flux](test.south west)--node[above,sloped,font=\small]{Non}(relance.north east);
+\draw[flux](relance.north)--(dossier.south);
+\end{tikzpicture}
+\figlegende{Flux conversationnel et boucle de clarification.}\label{fig:conversation}
+\end{center}
+
+\subsubsection{Interface et traitement des erreurs}
+L'accueil (figure~\ref{fig:interface}) comporte une saisie directe, des raccourcis vers les vitesses, les délais et la contestation, ainsi qu'un dépôt PDF ou photo. Pendant l'échange, le panneau de situation récapitule les faits. Le résultat met en avant la qualification et les éléments chiffrés disponibles. Les explications, les sources et les détails de vérification se déplient. Un export Markdown et des boutons de pertinence complètent le parcours.
+
+\begin{center}
+\includegraphics[width=.9\linewidth,height=.245\textheight,keepaspectratio]{accueil-tariq.png}
+\figlegende{Accueil de Tariq et accès aux fonctions principales.}\label{fig:interface}
+\end{center}
+
+\subsubsection{Persistance et confidentialité}
+En mode historique, SQLite associe les tours de dialogue au dossier de la conversation. Il est possible de rechercher une discussion, de la renommer, de la supprimer ou de purger l'historique. L'analyse d'un avis joint bascule dans une discussion en mémoire sans appel à Gemini. Quand Gemini est activé pour une discussion ordinaire, les messages utiles à l'analyse peuvent être envoyés au fournisseur. La clé est fournie dans la configuration locale. Elle ne figure pas dans le dépôt. Si l'API échoue ou si un PDF est illisible, Tariq indique le problème et recourt aux règles ou demande une saisie manuelle selon le cas.
+
+\subsection{Validation et résultats}
+\subsubsection{Protocole}
+Les tests unitaires couvrent notamment la lecture des articles, les montants par délai, la récidive et la cohérence des sanctions. Les tests d'intégration exercent le dialogue, l'historique, la vérification des sources et le traitement d'un document en mémoire. Les tests de régression rejouent des formulations de référence, les seuils de vitesse et des cas absents du catalogue. Une réussite signifie que les champs attendus du scénario correspondent au résultat. Le temps de réponse cumule les tours du scénario et exclut le chargement du corpus.
+
+Le tableau~\ref{tab:tests} synthétise les éléments de cette section.
+
+\tablelegende{Résultats de la régression hors ligne par catégorie.}\label{tab:tests}
+
+{\small\begin{tabularx}{\textwidth}{@{}Yrrr@{}}
+\toprule
+Catégorie & Corrects & Taux & Temps moyen \\
+\midrule
+Contraventions du 1\textsuperscript{er} degré & 15/15 & 100\,\% & 14,52 ms \\
+Contraventions du 2\textsuperscript{e} degré & 15/15 & 100\,\% & 7,21 ms \\
+Délits & 8/8 & 100\,\% & 6,00 ms \\
+Degré indéterminé & 1/1 & 100\,\% & 7,73 ms \\
+Hors catalogue & 5/5 & 100\,\% & 3,58 ms \\
+\midrule
+\textbf{Total} & \textbf{44/44} & \textbf{100\,\%} & \textbf{9,08 ms} \\
+\bottomrule
+\end{tabularx}\par}
+
+\subsubsection{Lecture des résultats}
+Le dernier relevé de tests automatisés consigné comptait 73 réussites, un test Gemini réel ignoré et 57\,\% de couverture globale. Les 44 scénarios de régression sont mesurés hors ligne et figurent dans les rapports CSV et Markdown du dépôt. L'accueil et la navigation ont été vérifiés dans Streamlit. L'affichage a été contrôlé dans Chrome en largeur bureau et mobile. Les essais sur un corpus choisi peuvent surestimer les performances sur des messages réels ou des scans dégradés.
+
+\subsubsection{Learning Log --- évolutions après essais}
+Les essais ont conduit à conserver la relance en cas de récidive inconnue, à distinguer les deux vitesses sans arrondir et à renforcer le contrôle des montants mis en forme. Les essais sur mobile ont conduit à placer la saisie sur l'accueil.
+
+L'API Gemini a refusé le délai initial de huit secondes. Nous avons augmenté ce délai, puis validé un dialogue local avec Gemini 3.5 Flash-Lite. Ce diagnostic distingue un réglage rejeté d'un dépassement de délai.
+
+\subsection{L'interface comme restitution de la décision}
+L'interface Streamlit présente le chatbot comme un service de dialogue et un accès aux guides. L'accueil permet de saisir une question libre, d'ouvrir un sujet fréquent ou de joindre un avis. L'illustration et les raccourcis signalent le domaine couvert, tandis que la zone de saisie permet d'entrer directement dans le parcours principal.
+
+Au cours de l'échange, la fiche de situation rend les faits visibles. Cette présentation a une fonction de contrôle : si le système a retenu une mauvaise valeur, l'utilisateur peut la repérer avant de s'appuyer sur le résultat. Quand une décision est disponible, l'interface présente la qualification et les éléments calculés. Les références, l'explication et la trace des modules restent accessibles depuis les détails de la réponse.
+
+Streamlit réunit la saisie, les résultats et le moteur Python dans la même application. Une architecture à frontal séparé pourrait offrir davantage de contrôle sur l'interface et prévoir une API commune à plusieurs clients. Elle introduirait aussi une étape d'intégration et de synchronisation de l'état. L'organisation retenue permet de concentrer les essais sur les dialogues et leur justification, tout en réunissant les échanges et les guides au même endroit.
+
+La présentation de l'information participe ainsi à la fiabilité d'usage. L'utilisateur peut distinguer les faits reconnus, le résultat calculé et les références consultées. L'export permet de conserver un échange ordinaire lorsque cette fonction est disponible. Le traitement des pièces jointes suit des règles de confidentialité distinctes.
+
+\subsection{Avis téléversés, persistance et confidentialité}
+Un fichier téléversé suit un chemin distinct de la question saisie. Tariq cherche d'abord à lire le document. Lorsqu'un PDF contient déjà un texte, cette couche peut suffire. Lorsqu'il s'agit d'un scan ou d'une photo, l'application a besoin d'un moteur OCR disponible. L'échec de la lecture déclenche une invitation à saisir les faits manuellement plutôt qu'une extraction présumée correcte.
+
+Le texte extrait sert à analyser l'avis dans une discussion traitée en mémoire. Dans ce chemin, l'intégration Gemini reste désactivée et la conversation n'est pas enregistrée dans l'historique SQLite. Cette règle répond au fait qu'un avis peut contenir des données identifiantes. L'utilisateur peut toujours corriger ou ressaisir les valeurs utiles lorsque le document est de mauvaise qualité.
+
+Les conversations ordinaires peuvent suivre un autre chemin. Lorsque Gemini est activé, les messages nécessaires au traitement peuvent être envoyés à son service. Lorsque l'historique est activé, SQLite associe les messages enregistrés à l'état du dossier. L'interface prévoit la recherche, la réouverture, le renommage et la suppression. Les modifications d'un dossier et la persistance des tours doivent rester cohérentes pour que la reprise de conversation fonctionne.
+
+Le passage au cloud change le lieu du traitement. Un avis téléversé y transite vers le serveur qui exécute Tariq, même si la discussion reste en mémoire. De plus, le fichier SQLite peut être partagé par plusieurs sessions d'une même instance. Le réglage de l'historique et l'isolation des conversations doivent donc être vérifiés avant tout partage impliquant des données réelles.
+
+\subsection{Plan de validation et reproductibilité}
+Les tests de logique contrôlent des entrées et des sorties ciblées. Ils vérifient les références extraites, les règles de seuil, les montants attendus et des cas liés à la récidive. Un test de seuil est particulièrement utile lorsque deux catégories sont adjacentes : l'erreur pourrait ne concerner qu'une valeur située exactement sur la frontière et rester invisible dans un cas moyen.
+
+Les tests d'intégration examinent le comportement sur plusieurs étapes. Un dialogue incomplet doit déclencher la bonne relance, puis reprendre le calcul avec le contexte enrichi. Une décision rejetée doit rester distincte d'un résultat validé. La réouverture d'une conversation vérifie que les messages et le dossier correspondent toujours. Ces observations complètent les tests unitaires parce qu'elles portent sur l'enchaînement des modules.
+
+Les scénarios de régression hors ligne rejouent des demandes choisies et comparent les champs attendus à la sortie du moteur. Les résultats sont disponibles dans les fichiers de régression du projet. La mesure de latence cumule les tours du scénario et écarte le coût de chargement du corpus. Elle renseigne donc sur le parcours mesuré dans cet environnement et ne suffit pas à prédire un temps de réponse hébergé.
+
+L'évaluation de Gemini reste distincte. Un dialogue local avec le modèle actif a été validé après correction de sa configuration. La campagne automatisée rapportée comporte un test Gemini ignoré. Cette distinction sépare le comportement du moteur local de la disponibilité ponctuelle de l'API.
+
+\par
+Le tableau~\ref{tab:validation-layers} distingue les mesures selon la question d'évaluation.
+
+\tablelegende{Portée des différents niveaux d'essai.}\label{tab:validation-layers}
+{\small\begin{tabularx}{\textwidth}{@{}p{.28\textwidth}Y@{}}
+\toprule
+Tests unitaires & Contrôler un seuil, un montant ou une référence. \\
+Tests d'intégration & Suivre une relance jusqu'au résultat ou reprendre un dossier. \\
+Régression hors ligne & Comparer les champs produits aux attentes d'un jeu défini. \\
+Essai Gemini local & Vérifier un échange réel avec le modèle configuré. \\
+\bottomrule
+\end{tabularx}\par}
+
+\subsection{Lecture critique des résultats}
+Les 44 cas du jeu de régression donnent les sorties attendues. Cet indicateur confirme la stabilité des scénarios retenus, notamment autour des seuils et dans les cas hors catalogue. Il ne représente pas une estimation directe de la précision sur les demandes réelles. Les scénarios ont été choisis pour exercer le périmètre implémenté, et leur distribution n'est pas celle d'une population réelle de conducteurs.
+
+Les résultats par catégorie aident à comprendre ce qui a été exercé. Les deux degrés de contravention les plus représentés ont davantage d'exemples dans le jeu que le cas de degré indéterminé. Le succès de ce dernier cas confirme un comportement attendu précis, mais il ne garantit pas la prise en charge d'autres situations de même nature. Une mesure d'ensemble doit donc être lue avec le nombre de cas qui composent chaque catégorie.
+
+Le temps moyen de 9,08 ms concerne la régression hors ligne, sans chargement du corpus. Il ne comprend pas l'attente réseau ou le temps de génération de Gemini. Le dernier relevé automatisé, avec 73 réussites, un test ignoré et 57\,\% de couverture, renseigne pour sa part sur l'état des tests du code. Il indique aussi que certains chemins restent à couvrir.
+
+Une nouvelle campagne devrait inclure des cas annotés indépendamment, des descriptions ambiguës et des scans de qualité variable. Elle pourrait séparer le taux de lecture réussie, la précision de la qualification, la conformité du calcul et la qualité de l'explication. Ces mesures aideraient à localiser les erreurs et à comparer les versions.
+
+\subsection{Learning Log et implications pour la maintenance}
+Les premiers essais liés à la vitesse ont révélé que l'ordre des valeurs est un problème de dialogue, avant d'être un problème de calcul. Nous avons distingué la limitation de la vitesse retenue et explicité l'ordre demandé dans la relance. Les décimales ont été conservées pour éviter qu'un arrondi modifie une catégorie près d'un seuil. La leçon est qu'une donnée doit être correctement nommée et interprétée avant d'être comparée au barème.
+
+La récidive a montré un autre type d'incertitude. Lorsque l'utilisateur répond qu'il ne sait pas, le système doit conserver cette absence d'information si le forfait en dépend. Une valeur inconnue ne doit pas se transformer en réponse négative. Nous avons donc maintenu la relance dans les situations où cette donnée conditionne la suite du traitement.
+
+Les essais de rédaction ont également conduit à renforcer le contrôle des montants, y compris dans un texte mis en forme. Ces corrections rappellent que la lisibilité et la conformité chiffrée doivent être évaluées séparément. Une formulation concise ne suffit pas si elle introduit un montant que la décision calculée ne contient pas.
+
+Enfin, l'indisponibilité de Gemini a mis en évidence l'intérêt d'un diagnostic par étape. L'API a d'abord rejeté le délai configuré. Après correction, un essai avec Gemini 3.5 Flash-Lite a abouti en local. Le mode hors ligne donne au projet une continuité de service pendant ce type d'incident, tout en rendant visible le changement de mode à l'utilisateur.
+
+\subsection*{Conclusion du chapitre}
+Les résultats décrivent le jeu de référence hors ligne. Les corrections consignées dans le Learning Log montrent comment les essais ont amélioré la collecte et la vérification.

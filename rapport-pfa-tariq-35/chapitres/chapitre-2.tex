@@ -1,0 +1,139 @@
+\section{Données, outils et architecture du chatbot}
+\markboth{Données, outils et architecture du chatbot}{Données, outils et architecture du chatbot}
+L'architecture répond à deux besoins liés. Le chatbot doit retrouver un passage utile parmi des documents juridiques et interpréter des messages formulés librement. Il doit ensuite appliquer un barème dont le résultat peut être contrôlé. Ce chapitre décrit le passage des PDF à l'index TF-IDF, puis la circulation des faits et des références entre les modules. Il situe le rôle de Gemini dans cette chaîne et explique où les règles Python interviennent.
+
+\subsection{Environnement technique et données}
+\subsubsection{Environnement de réalisation}
+Le développement et les essais utilisent Python 3.12 sous Windows, avec VS Code et PowerShell. L'indexation s'effectue sur le processeur. Les appels à Gemini nécessitent une connexion Internet lorsque ce mode est actif.
+
+Le tableau~\ref{tab:outils} synthétise les éléments de cette section.
+
+\tablelegende{Outils techniques et rôles dans Tariq.}\label{tab:outils}
+
+{\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{.26\textwidth}YY@{}}
+\toprule
+Outil & Usage dans Tariq & Motif du choix \\
+\midrule
+Python et Streamlit & Backend et interface intégrée. & Une seule application à installer et à maintenir, avec widgets natifs. \\
+pypdf et PyMuPDF & Extraction de texte ou rendu de PDF. & Accès aux textes de référence et gestion des avis numériques ou scannés. \\
+Tesseract, facultatif & Reconnaissance optique des scans. & La loi et le décret disposent déjà d'une couche texte exploitable. \\
+scikit-learn & Index lexical TF-IDF sur des groupes de caractères. & Recherche légère, locale et reproductible sur un corpus limité. \\
+Gemini et google-genai & Extraction, aide à la classification et rédaction. & Souplesse devant les formulations libres et repli local prévu. \\
+SQLite & Échanges, dossier et avis de pertinence. & Transactions locales et aucun serveur de base à administrer. \\
+pytest et pytest-cov & Tests et couverture du code. & Mesures reproductibles et détection des régressions. \\
+Git, GitHub et Jupyter & Versionnement et notebook générateur. & Code, documentation et artefacts de validation regroupés. \\
+\bottomrule
+\end{tabularx}\par}
+
+Une recherche par embeddings pourrait rapprocher des passages formulés différemment. Le TF-IDF fournit ici un index local plus simple à reproduire. Un modèle génératif seul pourrait reformuler une sanction sans appliquer le barème. Les règles Python rendent le calcul testable. Pour l'interface, Streamlit réunit le moteur et l'affichage dans le même projet, ce qui réduit le besoin d'une API et d'un frontal indépendants.
+
+\subsubsection{Corpus utilisé}
+Les sources du calcul sont la loi 52.05 du Code de la route dans sa version arabe consolidée fournie, le décret 2.10.313 sur les amendes transactionnelles et forfaitaires, et le Bulletin officiel n\textsuperscript{o} 5878 bis dans sa version française scannée. Les PDF sont dans \fichier{pdfs/}. Le corpus indexé contient des extraits associés à leur source et, lorsque l'extraction le permet, au numéro d'article. Il appartient à l'équipe de vérifier l'actualité des textes avant une nouvelle diffusion.
+
+\subsection{Conception et architecture}
+\subsubsection{Préparer et interroger le corpus}
+La figure~\ref{fig:corpus} montre la chaîne de préparation, depuis les PDF juridiques jusqu'à l'index de recherche.
+
+\begin{center}
+\begin{tikzpicture}[node distance=7mm]
+\node[bloc] (pdf) {PDF juridiques};
+\node[bloc,right=of pdf] (txt) {Extraction\\OCR si nécessaire};
+\node[bloc,right=of txt] (art) {Articles et extraits\\avec références};
+\node[bloc,right=of art] (idx) {Cache JSON\\index TF-IDF};
+\draw[flux] (pdf)--(txt);
+\draw[flux] (txt)--(art);
+\draw[flux] (art)--(idx);
+\end{tikzpicture}
+\figlegende{Préparation du corpus juridique.}\label{fig:corpus}
+\end{center}
+L'ingestion nettoie les textes et découpe la loi et le décret selon les articles reconnaissables. La recherche pondère des fragments de mots par leur fréquence locale et dans l'ensemble du corpus, puis ordonne les passages selon leur proximité avec la requête. Une recherche lexicale simplifiée prend le relais lorsque scikit-learn est indisponible. Le vérificateur peut relire directement un article par son numéro, indépendamment du score de recherche.
+
+\subsubsection{Traiter une question}
+La figure~\ref{fig:agents} montre l'ordre des six modules.
+
+\begin{center}
+\begin{tikzpicture}[node distance=4mm and 9mm]
+\node[bloc,text width=35mm] (a) {1. Collecter\\dossier conversationnel};
+\node[bloc,text width=35mm,right=of a] (b) {2. Rechercher\\passages juridiques};
+\node[bloc,text width=35mm,right=of b] (c) {3. Classer\\infraction candidate};
+\node[bloc,text width=35mm,below=of c] (d) {4. Calculer\\barème symbolique};
+\node[bloc,text width=35mm,left=of d] (e) {5. Vérifier\\articles et valeurs};
+\node[bloc,text width=35mm,left=of e] (f) {6. Expliquer\\résultat et sources};
+\draw[flux](a)--(b);\draw[flux](b)--(c);\draw[flux](c)--(d);
+\draw[flux](d)--(e);\draw[flux](e)--(f);
+\end{tikzpicture}
+\figlegende{Enchaînement des six modules du chatbot.}\label{fig:agents}
+\end{center}
+L'orchestrateur coordonne ces six rôles. Le dossier mémorise par exemple les vitesses, la récidive et la question en attente. Si un fait déterminant manque, la réponse est une relance. Si la situation reste hors catalogue ou si le contrôle juridique échoue, l'utilisateur reçoit une explication sans sanction validée.
+
+\encadre{\textbf{RAG et limites du modèle.} Les extraits retrouvés servent de contexte à Gemini pour certaines qualifications et pour la rédaction. C'est la génération augmentée par la recherche. Le moteur Python calcule les montants et les points. Le vérificateur contrôle le résultat et un gabarit local peut remplacer le texte généré.}
+
+\subsection{Trace du traitement}
+Le listing~\ref{lst:qualification} synthétise la règle de classement d'un cas radar. Il s'agit d'un pseudocode explicatif du traitement décrit dans le rapport de référence.
+\begin{lstlisting}[caption={Pseudocode de qualification d'un cas radar},label={lst:qualification}]
+si limitation ou vitesse retenue manque :
+    demander la valeur manquante
+sinon :
+    excedent = vitesse retenue - limitation
+    retourner la categorie du catalogue correspondant a l'excedent
+\end{lstlisting}
+
+\subsection{Constitution et préparation du corpus}
+Le corpus assemble la loi marocaine 52.05, le décret 2.10.313 et le Bulletin officiel n° 5878 bis. Les documents ont des fonctions complémentaires : ils permettent de rechercher la catégorie de la situation, de retrouver les règles de paiement et de compléter le contexte réglementaire. Leur présence dans le corpus ne suffit pas à garantir qu'un article sera utilisable : il faut également que le texte soit correctement extrait et rattaché à l'identifiant de l'article.
+
+Le traitement commence par l'extraction de la couche texte lorsqu'elle existe. Selon la nature du PDF, pypdf peut fournir directement les caractères, tandis que PyMuPDF permet de rendre une page en image. L'OCR avec Tesseract devient nécessaire lorsqu'un document est scanné et ne contient pas de texte exploitable. Ce chemin traite des entrées différentes à partir d'une même intention, celle d'obtenir un texte que le moteur puisse indexer.
+
+Après l'extraction, la normalisation facilite les recherches. Elle réduit l'effet des variations d'écriture et du bruit introduit par la lecture des PDF. Le découpage produit des passages de taille exploitable, associés à la langue, à la source et, lorsque possible, au numéro de l'article. La conservation de ces références est importante car le système doit pouvoir revenir à un article précis après le classement d'un cas.
+
+Le cache JSON évite de refaire l'extraction des documents à chaque question. Il représente un état du corpus que l'équipe peut versionner et contrôler. Si la réglementation ou les documents de référence évoluent, il faut reconstruire cet état et réexaminer les règles qui ont été établies à partir des anciennes versions. L'actualisation est donc un changement à la fois documentaire et logiciel.
+
+\subsection{Recherche TF-IDF et justification du choix}
+TF-IDF combine la fréquence d'un élément dans un passage et sa fréquence dans l'ensemble du corpus. Un élément présent dans plusieurs passages peut être utile, mais un élément trop fréquent discrimine peu les textes. Le poids plus élevé d'un élément localement important et globalement rare aide à remonter un passage qui traite du sujet recherché.
+
+Tariq utilise des groupes de caractères plutôt que des mots entiers uniquement. Cette représentation permet de retrouver des correspondances partielles malgré des variations d'écriture ou de formulation. Les index français et arabe restent distincts, ce qui permet de normaliser la requête selon la langue utilisée. Des mots-clés en arabe peuvent rapprocher une description française des passages juridiques rédigés en arabe. Le score sert à classer des candidats et ne mesure pas la certitude juridique du résultat.
+
+Une recherche par mots-clés seuls reste facile à comprendre, mais peut dépendre d'une correspondance exacte. Une recherche par embeddings pourrait mieux relier des formulations sémantiquement proches. Elle introduirait un modèle de représentation supplémentaire et une nouvelle étape d'évaluation. Dans le projet, TF-IDF répond à la contrainte d'un index lexical local et reproductible. Le code prévoit une recherche simplifiée si scikit-learn n'est pas disponible.
+
+Le résultat de recherche et la preuve affichée jouent des rôles distincts. La recherche propose des extraits adaptés à la question. Après qualification, l'accès direct par numéro d'article permet de récupérer les références du barème. Ce second accès évite de fonder la vérification uniquement sur le premier passage classé.
+
+\subsection{RAG et rôle de Gemini 3.5 Flash-Lite}
+La génération augmentée par la recherche, ou RAG, consiste à fournir au modèle de langage des extraits sélectionnés pour la demande. Dans Tariq, la recherche documentaire précède les usages du modèle qui en ont besoin. L'agent d'analyse peut recevoir des passages pour aider à proposer un code du catalogue. L'agent rédacteur reçoit des références associées à la décision afin d'expliquer le résultat.
+
+Le modèle configuré est Gemini 3.5 Flash-Lite, appelé par le SDK google-genai. La description d'un fait peut prendre plusieurs formes et le modèle aide à transformer certaines formulations libres en éléments structurés. Son rôle varie entre l'extraction, la qualification et la rédaction. Le résultat structuré doit rester contrôlable, car un texte plausible peut contenir un chiffre ou une référence qui ne correspond pas au barème.
+
+Le moteur symbolique applique les règles du projet à partir du code retenu et des informations du dossier. La vérification intervient ensuite sur la décision puis sur les éléments mentionnés dans le texte. Cette séparation donne au RAG une fonction précise : contextualiser le travail linguistique avec le corpus. Les calculs restent déterminés par les règles Python. Lorsque Gemini est indisponible, le système conserve des mécanismes de recherche, de classement et de rédaction locaux.
+
+Cette architecture combine la souplesse du langage naturel et la possibilité d'auditer le calcul. Elle conserve deux limites. La présence d'un extrait pertinent ne garantit pas que le cas a été bien qualifié, et un contrôle de présence numérique dans le texte ne remplace pas l'interprétation d'une ligne juridique. L'équipe doit donc apprécier la qualité de chaque étape plutôt que de confondre la fluidité de la réponse avec son exactitude.
+
+\par
+Le tableau~\ref{tab:rag-role} situe les trois responsabilités dans le flux.
+
+\tablelegende{Recherche, génération et calcul dans Tariq.}\label{tab:rag-role}
+{\small\begin{tabularx}{\textwidth}{@{}p{.28\textwidth}Y@{}}
+\toprule
+Recherche documentaire & TF-IDF classe les passages et la consultation par numéro retrouve l'article visé. \\
+Génération contextualisée & Gemini exploite des extraits pour aider à qualifier ou expliquer. \\
+Calcul contrôlable & Le moteur Python applique les règles, puis le vérificateur examine le résultat. \\
+\bottomrule
+\end{tabularx}\par}
+
+\subsection{État conversationnel et coordination des agents}
+L'orchestrateur utilise un dossier pour regrouper les faits utiles à une situation. Le dossier peut contenir une limitation, une vitesse retenue, un délai déclaré et un état de récidive. Le champ de question en attente représente le fait que le système n'a pas encore terminé l'analyse. Il distingue une réponse à une relance d'une nouvelle situation à examiner.
+
+Les modules ont des responsabilités successives. Le conversationnel extrait et complète les faits. Le juridique recherche des références. L'analyse propose une catégorie. Le symbolique calcule le résultat. Le vérificateur confronte les valeurs à la décision et aux textes retenus. Le rédacteur produit l'explication. La coordination évite de transmettre des données manquantes à une étape qui a besoin d'elles pour prendre une décision fiable.
+
+La séquence comprend des bifurcations. Une clarification peut arrêter le traitement avant le calcul. Un cas hors catalogue peut produire une explication sans sanction. Si un résultat ne passe pas la vérification, l'orchestrateur peut reprendre la qualification avant de conclure que le résultat ne peut pas être validé. La rédaction possède son propre contrôle et peut se terminer avec un gabarit local.
+
+Chaque étape laisse une trace affichable par l'interface. Cette trace facilite le diagnostic lors des essais. Elle aide à distinguer un problème dans la collecte des faits, dans la recherche de textes ou dans le contrôle de la réponse. Elle ne garantit pas, à elle seule, qu'une situation réelle est correctement comprise, mais elle donne à l'équipe et à l'utilisateur des points précis à examiner.
+
+\subsection{Règles métier et vérification des réponses}
+Le catalogue associe une situation reconnue à un identifiant et aux règles correspondantes. Un même message peut contenir plusieurs mots-clés ou décrire plusieurs faits. Le code choisi doit donc rester accompagné des éléments justifiant son attribution. Pour un cas chiffré, comme l'excès de vitesse, le moteur calcule l'écart à partir de la limitation et de la vitesse retenue avant de choisir l'intervalle correspondant.
+
+Le calcul produit un objet structuré qui peut contenir le degré, les montants, les points et les articles associés. Le contexte peut modifier les informations à présenter, notamment si un délai a été précisé ou si une condition liée à la récidive reste inconnue. Cette structure rend les composantes de la réponse testables séparément. Elle facilite aussi l'affichage dans l'interface et l'export des échanges.
+
+Le vérificateur examine la cohérence avec le catalogue et recherche certaines valeurs dans les textes chargés. Il peut également contrôler les chiffres et références énoncés dans la rédaction. Un texte peut donc être rejeté alors que le calcul s'est déroulé correctement, si le rédacteur a ajouté un élément incohérent. Dans ce cas, le gabarit local fournit une réponse à partir de la décision structurée.
+
+Ce contrôle a une portée définie. Il vérifie des conditions implémentées et des éléments retrouvés dans le corpus. Une règle erronée ou une association incorrecte entre un chiffre et un article ne peut pas toujours être détectée automatiquement. La maintenance du barème doit associer l'examen humain des sources et des tests qui couvrent les cas limites.
+
+\subsection*{Conclusion du chapitre}
+La séparation entre recherche, analyse, calcul et vérification facilite le contrôle de chaque étape.

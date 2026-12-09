@@ -1,0 +1,91 @@
+\section{Contexte du projet et cahier des charges}
+\markboth{Contexte du projet et cahier des charges}{Contexte du projet et cahier des charges}
+Ce chapitre part du parcours d'un conducteur, depuis la réception d'un avis jusqu'à la recherche d'une explication. Il précise quelles questions Tariq peut traiter et à quel moment le chatbot doit demander une information supplémentaire. L'étude de l'existant permet de définir des critères vérifiables pour le projet, notamment la conservation des faits pendant une relance, l'affichage des sources et le traitement d'une demande hors périmètre.
+
+\subsection{Contexte et solution proposée}
+\subsubsection{Problème et public}
+Un conducteur peut comprendre les faits décrits dans son avis tout en hésitant sur les distinctions qui changent la réponse, par exemple la limitation, la vitesse retenue, le délai de paiement et la situation de récidive. La consultation du texte réglementaire ou des informations de la NARSA reste la démarche de référence. Tariq propose une première lecture guidée et rend visibles les articles qui motivent la réponse. Son public cible est constitué de conducteurs francophones et d'utilisateurs en démonstration pédagogique.
+
+\subsubsection{Étude de l'existant}
+L'avis remis au conducteur décrit les faits et les suites de la procédure. La NARSA et les textes officiels constituent les références pour vérifier ces informations. Une recherche manuelle demande toutefois de connaître les mots-clés, de choisir le texte pertinent et de reconnaître les exceptions qui changent la réponse. C'est cette difficulté pratique que le projet cherche à réduire.
+
+\subsubsection{Solution proposée}
+Tariq combine une recherche documentaire locale et un moteur de règles. Le dialogue demande les données manquantes, puis présente les éléments vérifiables et leurs sources. Le projet sert à orienter l'utilisateur et à préparer la lecture des documents de référence, sans se substituer à la décision officielle.
+
+\subsection{Spécification des besoins}
+\subsubsection{Exigences fonctionnelles et critères de validation}
+Le tableau ci-dessous relie chaque exigence au comportement attendu et à la manière de le vérifier.
+
+Le tableau~\ref{tab:besoins} synthétise les éléments de cette section.
+
+\tablelegende{Exigences et critères de validation.}\label{tab:besoins}
+
+{\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{.24\textwidth}YY@{}}
+\toprule
+Exigence & Comportement attendu & Validation \\
+\midrule
+Collecte et contexte & Conserver les faits utiles et demander une valeur manquante. & Dialogue sur l'excès de vitesse et reprise du dossier. \\
+Exactitude conditionnelle & Déduire le barème à partir d'un code reconnu et des faits connus. & Tests des seuils, délais, points et exclusions de conciliation. \\
+Justification & Afficher les articles et les preuves disponibles. & Tests d'ingestion et rejet d'un montant ou d'une référence inconnus. \\
+Continuité & Permettre de retrouver, exporter ou effacer une discussion. & Test d'aller-retour SQLite et vérification Streamlit. \\
+Confidentialité & Traiter les avis téléversés en mémoire et hors ligne. & Test de lecture en mémoire et contrôle des paramètres de session. \\
+Résilience & Continuer sans Gemini et expliquer les cas non couverts. & Simulation d'une indisponibilité de l'API et cas hors catalogue. \\
+\bottomrule
+\end{tabularx}\par}
+
+\subsubsection{Exigences non fonctionnelles}
+L'interface doit rester lisible sur ordinateur et sur mobile. Le fonctionnement hors ligne doit rester accessible en cas d'indisponibilité de Gemini. Les documents téléversés dans l'application sont traités en mémoire. Les secrets sont chargés depuis la configuration locale et exclus du dépôt. Le code, les fichiers sources et les tests permettent de reproduire les résultats présentés.
+
+\subsubsection{Périmètre}
+La plateforme couvre une infraction principale, les règles du catalogue et la consultation des guides sur les amendes, permis, démarches et contestations. La date de notification peut être collectée. Le choix du délai exploite les informations déclarées, sans calcul automatique d'une date butoir. La décision officielle relève de l'autorité compétente.
+
+\subsection{De l'avis de contravention à la question de départ}
+Un avis de contravention met le conducteur devant plusieurs tâches successives. Il doit identifier la situation visée, repérer les valeurs importantes et comprendre les conséquences qui pourraient s'appliquer à son cas. La lecture des textes de référence intervient ensuite pour confirmer l'interprétation de ces informations. La difficulté provient du passage entre un document individuel, formulé pour une procédure, et des textes généraux qui décrivent plusieurs catégories de situations.
+
+Un avis radar illustre cette différence. La vitesse maximale applicable et la vitesse retenue sont deux faits distincts. Un message contenant un seul nombre peut désigner l'une ou l'autre. Un assistant qui déduit une qualification avant de lever cette ambiguïté risque de calculer sur une base erronée. Le projet traite cette difficulté comme une exigence conversationnelle. Il associe chaque valeur utile à un champ du dossier et demande une précision lorsque le message ne suffit pas.
+
+La même logique vaut pour le contexte de paiement et la récidive. La question « Quel montant dois-je prévoir ? » ne contient pas nécessairement les indications requises pour expliquer un forfait ou son absence. Le chatbot doit déterminer si le délai ou le statut de récidive influence le cas reconnu, puis expliquer le degré d'incertitude qui demeure. L'utilisateur peut ainsi examiner la relation entre la donnée qu'il fournit et le résultat présenté.
+
+Ce cadrage détermine le résultat attendu du projet. Tariq vise une explication utile, rattachée à une situation principale et à des sources identifiables. Les textes, l'avis et l'autorité compétente restent les références pour une décision. Le chatbot intervient en amont, au moment où l'utilisateur cherche à organiser les informations dont il dispose.
+
+\subsection{Étude de l'existant et critères de comparaison}
+La consultation d'un avis constitue le premier moyen de comprendre la situation. Elle fournit les faits propres au conducteur et certaines informations de procédure. La consultation d'un texte officiel permet ensuite de vérifier le régime correspondant. Ces démarches donnent accès aux sources, mais supposent que l'utilisateur sache quelles expressions chercher et quels articles comparer. Une même demande peut ainsi nécessiter plusieurs lectures successives.
+
+Une page d'information statique peut présenter les catégories d'infraction, les délais ou les points de façon synthétique. Ce format convient aux questions fréquentes et mérite d'être intégré sous forme de guides. Il présente toutefois les cas côte à côte et laisse à l'utilisateur le travail de rapprochement avec sa propre situation. Une interface conversationnelle ajoute la possibilité d'avancer par étapes et de répondre à une demande de précision.
+
+L'autre approche serait de confier l'ensemble du traitement à un modèle de langage. Celui-ci peut interpréter une description libre et produire une explication fluide. L'évaluation devient plus difficile lorsque la qualification, le calcul et la rédaction sont réunis dans le même texte généré. Une valeur erronée pourrait alors provenir d'une mauvaise lecture du message, d'une règle mal appliquée ou d'une rédaction incorrecte.
+
+Tariq associe les avantages de ces approches. Les guides donnent un accès direct aux informations générales. Le dialogue prépare un dossier pour une situation particulière. La recherche retrouve des extraits, et le calcul est confié à des règles explicites. La comparaison repose ainsi sur trois critères concrets : la facilité à préciser les faits, la possibilité de contrôler le barème et l'accès à la référence qui appuie la réponse.
+
+\subsection{Cas d'utilisation et frontières du service}
+Le premier cas d'utilisation est une question libre au sujet d'un avis. Le conducteur décrit les faits dans le chat. Le système reconnaît les informations utiles et renseigne le dossier. Lorsqu'un champ déterminant manque, il affiche une relance. La réponse suivante complète alors le même dossier. Ce mécanisme transforme une question imprécise en une demande qui peut être confrontée au catalogue.
+
+Un autre cas est le dépôt d'un document. Le fichier peut contenir une couche texte exploitable ou seulement une image, comme un scan. Le traitement tente de récupérer les faits utiles et informe l'utilisateur lorsque la lecture échoue. Ce parcours appelle une attention particulière à la confidentialité, car un avis réel peut contenir des informations d'identification. Le traitement des pièces et leur conservation doivent être considérés séparément de la commodité de la saisie.
+
+Le parcours inclut également les demandes générales. Un utilisateur peut consulter les guides sur les amendes, les points ou la contestation sans fournir d'avis personnel. À l'inverse, certaines demandes ne relèvent d'aucune catégorie implémentée. Une réponse indiquant que la situation dépasse le catalogue constitue alors un résultat attendu du système. Elle évite de donner à une réponse approximative l'apparence d'une sanction validée.
+
+Ces cas d'utilisation fixent la frontière du service. Le projet traite une situation principale et indique les éléments qu'il peut étayer. Les infractions combinées, les ambiguïtés persistantes ou les exceptions non couvertes restent soumises à une vérification humaine. Cette frontière guide le choix des données, des règles et des tests dans les chapitres suivants.
+
+\par
+Le tableau~\ref{tab:cas} résume les réponses attendues selon l'entrée.
+
+\tablelegende{Entrées utilisateur et réponses attendues.}\label{tab:cas}
+{\small\begin{tabularx}{\textwidth}{@{}p{.28\textwidth}Y@{}}
+\toprule
+Description incomplète & Demander le fait nécessaire, puis compléter le dossier au tour suivant. \\
+Document illisible & Indiquer le problème de lecture et laisser l'utilisateur saisir les faits. \\
+Demande hors catalogue & Expliquer la limite rencontrée sans présenter de sanction validée. \\
+\bottomrule
+\end{tabularx}\par}
+
+\subsection{Traçabilité des exigences et critères d'acceptation}
+Le cahier des charges relie les besoins aux comportements observables. La continuité du dialogue peut être vérifiée en envoyant un message incomplet, en répondant à la relance et en observant si le deuxième tour réutilise bien le dossier. Une interface agréable ne suffit pas à établir cette continuité : il faut vérifier que le champ demandé et la réponse reçue ont été correctement associés.
+
+L'exactitude du calcul se teste avec des cas de part et d'autre d'un seuil et avec des données connues sur le délai. La qualification attendue précède la comparaison des montants, des points et des références. Ce découpage permet de localiser une erreur. Si le code d'infraction est incorrect, la correction porte sur l'extraction ou le classement. Si le code est correct mais que le résultat diverge, il faut examiner le barème et son contexte.
+
+Les exigences de résilience concernent les entrées incomplètes, un document illisible et l'indisponibilité de Gemini. Le critère d'acceptation change selon le cas : demander une précision, inviter l'utilisateur à saisir les faits, ou poursuivre avec les mécanismes locaux. Les sources et avertissements affichés permettent de comprendre laquelle de ces voies a été suivie.
+
+Les exigences de partage portent enfin sur l'accès distant et la protection des conversations. Vérifier que l'interface s'ouvre depuis un navigateur établit l'accessibilité du service. L'isolement des données et le comportement de Gemini sur cette instance nécessitent des essais distincts. Le rapport présente ces vérifications séparément afin de ne pas donner à un test réussi une portée qu'il n'a pas.
+
+\subsection*{Conclusion du chapitre}
+Le cahier des charges associe chaque usage à un comportement observable. Cette définition fixe le périmètre que les choix techniques devront couvrir.

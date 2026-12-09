@@ -1,0 +1,85 @@
+\section{Déploiement, transférabilité et limites}
+\markboth{Déploiement, transférabilité et limites}{Déploiement, transférabilité et limites}
+Ce chapitre présente l'hébergement, les conditions de partage et la transférabilité de Tariq. Il précise aussi les vérifications qui doivent rester sous contrôle humain.
+
+\subsection{Déploiement sur Streamlit Community Cloud}
+Tariq a été mis en ligne sur Streamlit Community Cloud. Ce choix conserve l'interface et le moteur Python dans la même application. La figure~\ref{fig:cloud} montre comment le service récupère le code de GitHub et donne accès à l'interface depuis un navigateur.
+
+\noindent\href{https://zaid2323-tariq-code-route-code-route-botapp-mdcw7s.streamlit.app/}{\textbf{Ouvrir l'application Tariq sur Streamlit Community Cloud.}}
+
+Le dépôt privé \path{zaid2323/tariq-code-route} fournit le code et le corpus. Community Cloud utilise Python 3.12. Les variables \path{GEMINI_API_KEY} et \path{GEMINI_MODEL} sont configurées côté serveur \cite{streamlit-deploiement,streamlit-secrets}. Le modèle est Gemini 3.5 Flash-Lite.
+
+\begin{center}
+\begin{tikzpicture}[node distance=7mm]
+\node[bloc] (git) {Dépôt GitHub\\code et corpus};
+\node[bloc,right=of git] (cloud) {Streamlit Community Cloud\\interface et moteur Python};
+\node[bloc,right=of cloud] (jury) {Navigateur\\utilisateur autorisé};
+\node[bloc,below=of cloud] (gem) {Gemini 3.5 Flash-Lite\\secret côté serveur};
+\draw[flux](git)--(cloud);
+\draw[flux](jury)--(cloud);
+\draw[flux](cloud)--(gem);
+\end{tikzpicture}
+\figlegende{Architecture du déploiement sur Streamlit Community Cloud.}\label{fig:cloud}
+\end{center}
+
+La mise en ligne de l'interface a été confirmée. Le dialogue avec Gemini décrit dans les résultats a été vérifié sur le poste local. Une validation indépendante du fonctionnement de Gemini et de la séparation des conversations en ligne reste à documenter.
+
+SQLite est partagé entre les sessions d'une même instance. Une utilisation avec des données réelles requiert de désactiver ce stockage ou d'isoler chaque utilisateur. Les avis téléversés transitent vers le serveur.
+
+\subsection{Transférabilité et limites}
+L'interface et l'orchestrateur sont réutilisables. Un autre domaine exige un corpus daté, des règles spécifiques et des cas de référence. Dans Tariq, les variantes de formulation et les seuils testés indiquent ce qui se généralise à l'intérieur du catalogue.
+
+Les infractions concomitantes, les exceptions et les récidives complexes demandent une lecture humaine. Une formulation ambiguë ou un OCR incorrect peut fausser le classement. La vérification des valeurs ne remplace pas la lecture de l'article pertinent ni la veille réglementaire.
+
+Élargir le corpus d'essai, mesurer les erreurs sur un jeu annoté indépendant et vérifier le dialogue avec Gemini sur l'instance hébergée.
+
+\subsection{Déploiement et frontières de l'environnement hébergé}
+L'hébergement sur Streamlit Community Cloud réutilise l'application Streamlit, le moteur Python et le corpus présents dans le dépôt. Le service charge les dépendances et exécute le point d'entrée de l'application. Le navigateur peut ensuite établir une session avec le serveur hébergé sans que le poste de développement reste allumé.
+
+Ce choix maintient la proximité entre la version développée et la version déployée. Les guides, le chat et le calcul sont intégrés au même projet. L'équipe peut ainsi vérifier que les fichiers nécessaires au fonctionnement sont versionnés. Le corpus a un rôle particulier : sa version doit correspondre aux articles et aux barèmes utilisés par le moteur, sinon les résultats risquent de diverger même lorsque l'application démarre correctement.
+
+Gemini exige une configuration côté serveur. Les paramètres du modèle et la clé sont renseignés dans les secrets de la plateforme. Le jeu de règles local reste disponible lorsque ce service est indisponible. L'ouverture de la version hébergée et le succès d'un appel à Gemini sont deux vérifications différentes. L'ouverture de l'interface a été confirmée, tandis que le test de dialogue Gemini décrit par le rapport a été réalisé localement.
+
+L'accès distant soulève aussi une question de périmètre. Les paramètres du poste de développement, les dépendances disponibles et le traitement des pièces peuvent différer de l'environnement cloud. Les contrôles doivent donc porter sur l'ouverture de la page, la continuité d'un échange, les sources affichées et le comportement de repli. Les résultats de ces contrôles doivent être consignés séparément de la validation locale.
+
+\subsection{Partage des conversations et conditions d'accès}
+Le partage d'un chatbot hébergé comporte deux dimensions. La première concerne l'accès à l'interface. Une personne autorisée doit pouvoir ouvrir l'application depuis un navigateur. La seconde concerne les données auxquelles elle peut accéder une fois connectée. Accorder l'accès à la page ne suffit pas si le stockage de conversations permet à plusieurs personnes de retrouver les mêmes dossiers.
+
+Dans le projet, SQLite répond au besoin de persistance locale avec une base simple. Ce choix facilite la démonstration sur un poste et permet de reprendre une conversation. Sur une instance hébergée utilisée par plusieurs personnes, le même stockage peut être partagé entre leurs sessions. La séparation par utilisateur ou la désactivation de l'historique partagé devient alors une condition de diffusion de données réelles.
+
+Le dépôt d'un avis présente une contrainte distincte. Un document transmis à une instance hébergée quitte le navigateur pour être lu sur le serveur. Le choix d'un traitement en mémoire et sans Gemini limite certains usages du document, mais il faut aussi examiner les journaux et la configuration réelle de l'hébergement. Les premiers essais peuvent utiliser des documents fictifs ou anonymisés afin de limiter les conséquences d'une configuration incomplète.
+
+Le suivi des difficultés est également lié au partage. Un signalement utile décrit l'entrée, le résultat obtenu et le comportement attendu. Il doit masquer les éléments permettant d'identifier une personne ou un avis réel. Le canal de signalement reste à définir.
+
+\par
+Le tableau~\ref{tab:partage} distingue les vérifications d'accès et de confidentialité.
+
+\tablelegende{Points à contrôler avant une diffusion de l'application.}\label{tab:partage}
+{\small\begin{tabularx}{\textwidth}{@{}p{.28\textwidth}Y@{}}
+\toprule
+Accès à l'interface & Vérifier l'ouverture de l'URL depuis un compte autorisé. \\
+Historique & Contrôler l'isolation des conversations ou désactiver le stockage partagé. \\
+Documents téléversés & Confirmer le traitement en mémoire et examiner la journalisation. \\
+\bottomrule
+\end{tabularx}\par}
+
+\subsection{Transférabilité et adaptations nécessaires}
+Le projet sépare des composants réutilisables et des éléments propres au domaine. L'interface, le dossier de conversation et l'orchestration de modules peuvent être repris dans un autre assistant documentaire. La structure générale de recherche, de qualification et de vérification demeure pertinente lorsque les réponses doivent s'appuyer sur des textes précis.
+
+Le transfert vers une autre réglementation exige une adaptation plus profonde. Il faut sélectionner un corpus daté, choisir des critères d'extraction et reconstruire le catalogue. Les seuils, les montants, les catégories et leurs exceptions ne peuvent pas être repris d'une réglementation à l'autre sans contrôle. Les tests doivent refléter les frontières propres au nouveau domaine et les décisions confiées à l'utilisateur ou à un professionnel.
+
+À l'intérieur de Tariq, la transférabilité est illustrée par les formulations variées d'un même fait et par les scénarios proches des seuils de vitesse. Ils vérifient que le même moteur peut recevoir des messages différents et traiter les cas voisins de manière cohérente. Ils ne constituent pas à eux seuls une validation sur d'autres langues, d'autres juridictions ou des corpus alphabétiques différents.
+
+Une reprise du projet devrait conserver la séparation entre récupération des sources, calcul et rédaction. Elle permet de remplacer le corpus ou le modèle de langage sans effacer les critères d'acceptation des règles. L'effort principal consiste alors à établir les connaissances métier du nouveau domaine et à documenter les cas où l'assistant doit demander une précision ou transmettre la question à un spécialiste.
+
+\subsection{Limites et perspectives d'évolution}
+Les limites de Tariq concernent à la fois les entrées et la portée de la réponse. Une reconnaissance de caractères médiocre peut inverser ou modifier une valeur, et une question ambiguë peut conduire à une catégorie inadaptée. Lorsque plusieurs infractions sont évoquées, le traitement d'une seule situation principale ne couvre pas nécessairement l'ensemble du dossier. L'interface facilite la vérification des faits, mais elle ne résout pas toutes les ambiguïtés.
+
+Les sources et les règles nécessitent une maintenance. La qualité des extraits dépend de la procédure de découpage et de la version des documents. Le rattachement d'une valeur à son contexte juridique demande une lecture attentive. Une mise à jour devrait donc associer le corpus, le catalogue et les scénarios de régression concernés, afin de rendre le changement traçable.
+
+Une première perspective est d'évaluer le système à partir d'un jeu annoté indépendamment, en séparant les erreurs d'extraction, de qualification, de calcul et de rédaction. Une deuxième consiste à renforcer la vérification des articles et des lignes associées aux montants ou aux points. Une troisième concerne l'exploitation dans le cloud, notamment l'isolation des données et la vérification de Gemini dans l'environnement hébergé.
+
+Ces perspectives maintiennent un contrôle humain sur les cas ambigus, les changements réglementaires et les décisions qui dépassent le catalogue. Le projet peut rendre l'information plus accessible et faciliter sa vérification. La décision officielle et l'appréciation des situations complexes restent du ressort des personnes et autorités compétentes.
+
+\subsection*{Conclusion du chapitre}
+L'accès distant est disponible. Une diffusion plus large demande de vérifier l'isolation des conversations, le fonctionnement de Gemini et l'actualité des sources.

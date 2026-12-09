@@ -1,0 +1,167 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern,microtype,listings}
+\usepackage[a4paper,margin=1.85cm,headheight=15pt]{geometry}
+\usepackage{graphicx,xcolor,booktabs,tabularx,array,enumitem,tikz,fancyhdr}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[colorlinks=true,linkcolor=vert,urlcolor=vert]{hyperref}
+\definecolor{vert}{HTML}{174E40}
+\definecolor{sauge}{HTML}{EDF5EF}
+\definecolor{encre}{HTML}{182821}
+\color{encre}
+\hypersetup{linkcolor=vert,urlcolor=vert,pdftitle={Tariq : projet de fin d'année},pdfauthor={Sahri Zaid et Lamkhalkhal Hicham}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\renewcommand{\arraystretch}{1.08}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\fichier}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\figlegende}[1]{\par\refstepcounter{figure}\addcontentsline{lof}{figure}{\protect\numberline{\thefigure}#1}\noindent{\centering\small\textcolor{vert}{\textbf{Figure \thefigure.}} #1\par}}
+\newcommand{\encadre}[1]{\par\noindent\colorbox{sauge}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\raggedright #1}}\par}
+\newcommand{\introchap}{\subsection*{Introduction du chapitre}}
+\newcommand{\conclchap}{\subsection*{Conclusion du chapitre}}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\textcolor{vert}{\textbf{Tariq}}}
+\rhead{\footnotesize\nouppercase{\leftmark}}
+\cfoot{\small\thepage}
+\tikzset{bloc/.style={draw=vert,fill=sauge,rounded corners=2mm,align=center,inner sep=7pt,font=\small},
+flux/.style={-{Latex[length=2mm]},semithick,draw=vert}}
+
+
+\graphicspath{{figures/}}
+\newcommand{\tablelegende}[1]{\refstepcounter{table}\addcontentsline{lot}{table}{\protect\numberline{\thetable}#1}{\small\textbf{Tableau \thetable.} #1}\par}
+\lstset{basicstyle=\ttfamily\small,frame=single,numbers=left,numberstyle=\scriptsize,breaklines=true,captionpos=b}
+
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\centering
+\includegraphics[width=.88\textwidth]{logo-emsi.png}\par
+\vspace{.65cm}
+{\large Sciences des Données \& Intelligence Artificielle\par}
+\vfill
+{\fontsize{45}{49}\selectfont\bfseries\color{vert}Tariq\par}
+\vspace{.35cm}
+{\Large Assistant conversationnel du Code de la route marocain\par}
+\vfill
+{\large Réalisé par \textbf{Sahri Zaid} et \textbf{Lamkhalkhal Hicham}\par}
+\vspace{.2cm}
+{\large Groupe \textbf{5IASDG3-1}\par}
+\vspace{.2cm}
+{\large Encadrante \textbf{Dr.\ Hasnââ CHAABI}\par}
+\vfill
+{\large EMSI Rabat \enspace --- \enspace Année universitaire 2026--2027\par}
+{\normalsize 5 décembre 2026\par}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+\pagenumbering{roman}
+
+\section*{Dédicace}
+\addcontentsline{toc}{section}{Dédicace}
+\markboth{Dédicace}{Dédicace}
+
+À nos parents et à nos familles, pour leur présence, leur confiance et leurs encouragements tout au long de nos études. Ce travail leur est dédié en reconnaissance du soutien qu'ils nous ont apporté durant notre formation.
+
+À notre encadrante, Dr.~Hasnââ CHAABI, pour l'attention accordée à notre travail et pour l'exigence de rigueur qu'elle nous a invités à mettre en pratique dans la conduite de ce projet.
+
+À nos proches et à nos camarades, avec qui nous avons partagé les efforts, les interrogations et les satisfactions de cette année. Nous leur dédions également ce rapport, qui rend compte d'un travail nourri par le goût d'apprendre et par l'entraide.
+
+\clearpage
+\section*{Remerciements}
+\addcontentsline{toc}{section}{Remerciements}
+\markboth{Remerciements}{Remerciements}
+
+Nous remercions tout d'abord notre encadrante, Dr.~Hasnââ CHAABI, pour son accompagnement pédagogique. Le cadre qu'elle a fixé nous a conduits à partir d'un besoin identifiable, à justifier nos choix techniques et à présenter les résultats avec leurs limites. Cette démarche a guidé la conception de Tariq et la rédaction de ce rapport.
+
+Nous adressons aussi nos remerciements à l'ensemble de l'équipe pédagogique de l'EMSI Rabat. Les enseignements de la filière Sciences des Données et Intelligence Artificielle nous ont donné les bases nécessaires pour travailler sur le corpus, mettre en place la recherche documentaire, développer le dialogue et évaluer les réponses de l'application.
+
+Nous remercions les membres du jury pour le temps qu'ils consacreront à la lecture et à l'évaluation de ce travail. Leur regard sur la démarche, les résultats et les limites du projet contribuera à préciser les améliorations à envisager.
+
+Enfin, nous exprimons notre reconnaissance à nos familles et à nos camarades. Leurs encouragements et les échanges qui ont jalonné notre parcours nous ont aidés à poursuivre ce travail jusqu'à sa mise en ligne.
+
+\clearpage
+\section*{Résumé}
+\addcontentsline{toc}{section}{Résumé}
+Tariq est un chatbot francophone qui aide un conducteur à comprendre un avis de contravention au Maroc. Il collecte les faits, recherche des passages dans un corpus juridique, classe la situation et calcule la sanction par règles. Un module de vérification contrôle les références et les valeurs avant la présentation du résultat. Le modèle Gemini, facultatif, intervient dans l'interprétation et la rédaction. L'interface Streamlit donne accès à la discussion, au dépôt local d'un avis, à un historique SQLite et aux guides pratiques.
+
+Le jeu de régression enregistré couvre 44 scénarios, dont les 28 entrées du catalogue. Les 44 scénarios sont corrects selon les champs attendus. Ce résultat caractérise le jeu de test choisi et le corpus fourni. Il ne mesure pas la précision en conditions réelles. Le projet a été testé sur un poste Windows, puis publié sur Streamlit Community Cloud pour donner accès à l'interface depuis un navigateur.
+
+\textbf{Mots-clés} \quad Chatbot, IA générative, TF-IDF, règles métier, Streamlit.
+\clearpage
+
+%==================================================
+% ABSTRACT
+%==================================================
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+Tariq is a French-language chatbot that helps users understand Moroccan traffic violation notices. It combines document retrieval, rule-based calculations and source verification. An optional Gemini integration supports language understanding and response drafting. The project achieved the expected results on all 44 recorded offline regression scenarios. The Streamlit application was deployed on Streamlit Community Cloud. A separate local test verified that Gemini 3.5 Flash-Lite responds with the configured client.
+
+\textbf{Keywords} \quad Chatbot, generative AI, information retrieval, rule-based systems.
+\clearpage
+
+
+\begingroup\small
+\setcounter{tocdepth}{2}
+\tableofcontents
+\clearpage
+\listoffigures
+\listoftables
+
+\markboth{}{}
+\section*{Abréviations}
+\addcontentsline{toc}{section}{Abréviations}
+\begin{tabularx}{\textwidth}{@{}lY@{}}
+API & Interface de programmation applicative \\
+IA & Intelligence artificielle \\
+OCR & Reconnaissance optique de caractères \\
+RAG & Génération augmentée par la recherche \\
+LLM & Grand modèle de langage \\
+TF-IDF & Fréquence d'un terme pondérée par sa rareté dans le corpus \\
+\end{tabularx}
+\clearpage
+\endgroup
+\pagenumbering{arabic}
+\markboth{Introduction générale}{Introduction générale}
+\section*{Introduction générale}
+\addcontentsline{toc}{section}{Introduction générale}
+Tariq s'inscrit dans un projet d'ingénierie en intelligence artificielle générative textuelle. Le point de départ est une situation concrète : un conducteur reçoit un avis de contravention et cherche à comprendre les faits retenus, les conséquences possibles et les démarches qui s'offrent à lui. L'avis présente les éléments de son dossier, tandis que les textes de référence détaillent les catégories d'infraction et les conditions applicables. Le conducteur doit donc relier des informations qui se trouvent dans plusieurs documents.
+
+La difficulté tient autant à la formulation de la demande qu'à la consultation des textes. Par exemple, une personne peut signaler qu'elle a reçu un avis radar sans préciser la limitation ni la vitesse retenue. Tant que ces valeurs manquent, le système doit les demander pour pouvoir qualifier le cas. Lorsqu'une réponse est possible, l'utilisateur doit pouvoir retrouver les références qui appuient l'explication. La question centrale du projet consiste donc à transformer une demande libre en une réponse compréhensible et vérifiable, tout en signalant les limites du corpus et les informations encore inconnues.
+
+Pour répondre à ce besoin, nous avons préparé un corpus juridique, construit une recherche documentaire et transcrit les conditions du catalogue en règles Python. L'orchestrateur coordonne l'extraction des faits, la recherche, la qualification, le calcul, la vérification et la rédaction. Gemini aide à interpréter certaines formulations et à expliquer les résultats. Le moteur de règles détermine les valeurs affichées. Streamlit réunit le dialogue et les sources dans une interface accessible depuis un navigateur.
+
+Le rapport suit la progression du projet. Le premier chapitre précise les usages et les exigences qui en découlent. Le deuxième explique comment les documents, les outils et les modules s'articulent. Le troisième présente l'interface, les résultats des essais et les apprentissages consignés dans le Learning Log. Le quatrième décrit la mise en ligne sur Streamlit Community Cloud, les conditions de partage et les limites à prendre en compte.
+
+\clearpage
+\clearpage
+\input{chapitres/chapitre-1}
+\clearpage
+\input{chapitres/chapitre-2}
+\clearpage
+\input{chapitres/chapitre-3}
+\clearpage
+\input{chapitres/chapitre-4}
+\clearpage
+\markboth{Conclusion générale}{Conclusion générale}
+\section*{Conclusion générale}
+\addcontentsline{toc}{section}{Conclusion générale}
+Le projet montre comment associer un dialogue guidé, des textes juridiques et des règles vérifiables. Les résultats hors ligne sont reproductibles sur le jeu de régression retenu. La prochaine étape consiste à éprouver la qualification sur des demandes annotées indépendamment et à vérifier le comportement de Gemini sur l'instance Streamlit hébergée.
+\clearpage
+
+\markboth{Références}{Références}
+\section*{Références et livrables}
+\addcontentsline{toc}{section}{Références et livrables}
+Nous avons utilisé le guide pédagogique du Dr. Hasnââ Chaabi, \emph{Guide réalisation projet -- IA générative textuelle}. Les textes juridiques exploités sont la loi marocaine 52.05, le décret 2.10.313 et le Bulletin officiel n\textsuperscript{o} 5878 bis, disponibles dans le dossier \fichier{pdfs/}.
+
+Les livrables comprennent le \href{https://github.com/zaid2323/tariq-code-route}{dépôt GitHub privé Tariq}, qui contient le code, le notebook, les tests et la documentation technique, ainsi que les fichiers \path{rapports/regression.md} et \path{rapports/regression.csv}, qui donnent la synthèse et le détail des scénarios d'évaluation.
+
+\renewcommand{\refname}{Sources techniques}
+\begin{thebibliography}{9}
+\bibitem{streamlit-deploiement} Streamlit, \href{https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy}{Déployer une application sur Community Cloud}.
+\bibitem{streamlit-secrets} Streamlit, \href{https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management}{Configurer les secrets d'une application}.
+\end{thebibliography}
+
+
+\end{document}
